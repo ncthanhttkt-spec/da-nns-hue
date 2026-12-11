@@ -22,11 +22,49 @@
       font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif;
     }
     #app-frame {
+      position: relative;
+      z-index: 10;
       width: 100vw;
       height: 100dvh;
       border: 0;
       display: block;
-      background: #F8FAFC;
+      background: transparent;
+    }
+    #fallback-bg {
+      position: fixed;
+      inset: 0;
+      z-index: 1;
+      background: linear-gradient(160deg, #0B2545 0%, #163A6B 100%);
+      color: #fff;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 14px;
+      padding: 24px;
+      text-align: center;
+    }
+    #fallback-bg img {
+      width: 96px;
+      height: 96px;
+      border-radius: 22px;
+      background: #fff;
+      padding: 6px;
+      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.35);
+    }
+    #fallback-bg h2 { font-size: 18px; font-weight: 700; }
+    #fallback-bg p { font-size: 13px; color: #CBD5E1; max-width: 360px; line-height: 1.5; }
+    .btn-launch {
+      display: inline-block;
+      margin-top: 6px;
+      padding: 11px 22px;
+      border-radius: 10px;
+      background: #C8A24A;
+      color: #0B2545;
+      font-weight: 700;
+      font-size: 14px;
+      text-decoration: none;
+      box-shadow: 0 6px 18px rgba(0, 0, 0, 0.25);
     }
     #splash {
       position: fixed;
@@ -160,6 +198,13 @@
     <h1>Theo dõi tiến độ DA NNS TP Huế</h1>
     <p>Trung tâm Xúc tiến Đầu tư, Thương mại và Du lịch</p>
     <div class="spinner"></div>
+  </div>
+
+  <div id="fallback-bg">
+    <img src="icons/icon-192.png" alt="Logo">
+    <h2>Theo dõi tiến độ DA NNS TP Huế</h2>
+    <p>Nếu trình duyệt chặn hiển thị khung nhúng (do yêu cầu đăng nhập Google), bấm nút bên dưới để mở trực tiếp hệ thống.</p>
+    <a class="btn-launch" href="https://script.google.com/macros/s/AKfycbxCcE8-InGB1NNmfvFqIlCcTKsiVU5o2-athCLbzI4GSJ4TRfRmEa6zjvbN_Kr9bOGhYQ/exec">🚀 Mở hệ thống ngay</a>
   </div>
 
   <iframe
