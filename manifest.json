@@ -1,0 +1,26 @@
+{
+  "name": "Theo dõi tiến độ DA NNS TP Huế",
+  "short_name": "DA NNS Huế",
+  "description": "Hệ thống theo dõi tiến độ các dự án ngoài ngân sách (04 Tổ công tác) — UBND Thành phố Huế",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#0B2545",
+  "theme_color": "#0B2545",
+  "lang": "vi",
+  "icons": [
+    {
+      "src": "icons/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "icons/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}
