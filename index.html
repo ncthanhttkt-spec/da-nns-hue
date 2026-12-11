@@ -1,0 +1,272 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <title>Theo dõi tiến độ DA NNS TP Huế</title>
+  <meta name="description" content="Hệ thống theo dõi tiến độ các dự án ngoài ngân sách (04 Tổ công tác) — UBND Thành phố Huế">
+  <meta name="theme-color" content="#0B2545">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="DA NNS Huế">
+  <link rel="manifest" href="manifest.json">
+  <link rel="icon" type="image/png" href="icons/favicon.png">
+  <link rel="apple-touch-icon" sizes="180x180" href="icons/apple-touch-icon.png">
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body {
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: #0B2545;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif;
+    }
+    #app-frame {
+      width: 100vw;
+      height: 100dvh;
+      border: 0;
+      display: block;
+      background: #F8FAFC;
+    }
+    #splash {
+      position: fixed;
+      inset: 0;
+      z-index: 50;
+      background: linear-gradient(160deg, #0B2545 0%, #163A6B 100%);
+      color: #fff;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 14px;
+      padding: 24px;
+      text-align: center;
+      transition: opacity 0.35s ease;
+    }
+    #splash.hide {
+      opacity: 0;
+      pointer-events: none;
+    }
+    #splash img {
+      width: 108px;
+      height: 108px;
+      border-radius: 24px;
+      background: #fff;
+      padding: 6px;
+      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.35);
+    }
+    #splash h1 {
+      font-size: 18px;
+      font-weight: 700;
+      letter-spacing: 0.2px;
+    }
+    #splash p {
+      font-size: 13px;
+      color: #CBD5E1;
+    }
+    .spinner {
+      width: 28px;
+      height: 28px;
+      border: 3px solid rgba(255, 255, 255, 0.25);
+      border-top-color: #C8A24A;
+      border-radius: 50%;
+      animation: spin 0.8s linear infinite;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    #install-pill {
+      position: fixed;
+      right: 14px;
+      bottom: max(14px, env(safe-area-inset-bottom));
+      z-index: 40;
+      display: none;
+      align-items: center;
+      gap: 6px;
+      background: #0B2545;
+      color: #fff;
+      border: 1px solid #C8A24A;
+      border-radius: 999px;
+      padding: 8px 14px;
+      font-size: 12.5px;
+      font-weight: 600;
+      box-shadow: 0 6px 20px rgba(11, 37, 69, 0.35);
+      cursor: pointer;
+    }
+    #install-pill.show { display: flex; }
+    #install-pill .close-x {
+      margin-left: 4px;
+      opacity: 0.75;
+      font-size: 14px;
+      padding: 0 4px;
+    }
+
+    #guide-modal {
+      position: fixed;
+      inset: 0;
+      z-index: 60;
+      background: rgba(15, 23, 42, 0.6);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+    }
+    #guide-modal.open { display: flex; }
+    .guide-card {
+      background: #fff;
+      color: #0F172A;
+      max-width: 420px;
+      width: 100%;
+      border-radius: 16px;
+      padding: 20px;
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.3);
+    }
+    .guide-head {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 12px;
+    }
+    .guide-head img {
+      width: 48px;
+      height: 48px;
+      border-radius: 12px;
+      border: 1px solid #E2E8F0;
+    }
+    .guide-card h2 { font-size: 16px; color: #0B2545; }
+    .guide-card p, .guide-card li { font-size: 13.5px; line-height: 1.55; color: #334155; }
+    .guide-card ol { padding-left: 18px; margin: 10px 0 14px; }
+    .guide-actions { display: flex; gap: 8px; justify-content: flex-end; flex-wrap: wrap; }
+    .btn {
+      border: 1px solid #CBD5E1;
+      background: #fff;
+      color: #0F172A;
+      padding: 8px 14px;
+      border-radius: 8px;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      text-decoration: none;
+    }
+    .btn-primary {
+      background: #0B2545;
+      border-color: #0B2545;
+      color: #fff;
+    }
+  </style>
+</head>
+<body>
+  <div id="splash">
+    <img src="icons/icon-192.png" alt="Logo Trung tâm Xúc tiến Đầu tư, Thương mại và Du lịch">
+    <h1>Theo dõi tiến độ DA NNS TP Huế</h1>
+    <p>Trung tâm Xúc tiến Đầu tư, Thương mại và Du lịch</p>
+    <div class="spinner"></div>
+  </div>
+
+  <iframe
+    id="app-frame"
+    src="https://script.google.com/macros/s/AKfycbxCcE8-InGB1NNmfvFqIlCcTKsiVU5o2-athCLbzI4GSJ4TRfRmEa6zjvbN_Kr9bOGhYQ/exec"
+    allow="geolocation; clipboard-read; clipboard-write"
+    title="Theo dõi tiến độ DA NNS TP Huế">
+  </iframe>
+
+  <button id="install-pill" type="button" onclick="handleInstallClick(event)">
+    <span>📲 Lưu App ra màn hình</span>
+    <span class="close-x" title="Ẩn" onclick="dismissInstall(event)">×</span>
+  </button>
+
+  <div id="guide-modal" onclick="if(event.target===this)closeGuide()">
+    <div class="guide-card">
+      <div class="guide-head">
+        <img src="icons/icon-192.png" alt="Logo">
+        <div>
+          <h2>Cài đặt "Theo dõi tiến độ DA NNS TP Huế"</h2>
+          <p style="font-size:12px;color:#64748B;">Lưu biểu tượng ra màn hình chính như ứng dụng</p>
+        </div>
+      </div>
+      <div id="guide-steps"></div>
+      <div class="guide-actions">
+        <a class="btn" href="https://script.google.com/macros/s/AKfycbxCcE8-InGB1NNmfvFqIlCcTKsiVU5o2-athCLbzI4GSJ4TRfRmEa6zjvbN_Kr9bOGhYQ/exec" target="_blank" rel="noopener">Mở tab trực tiếp</a>
+        <button class="btn btn-primary" type="button" onclick="closeGuide()">Đã hiểu</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const splash = document.getElementById('splash');
+    const frame = document.getElementById('app-frame');
+    const pill = document.getElementById('install-pill');
+    const guideModal = document.getElementById('guide-modal');
+    let deferredPrompt = null;
+
+    function hideSplash() {
+      splash.classList.add('hide');
+      setTimeout(() => { splash.style.display = 'none'; }, 400);
+    }
+    frame.addEventListener('load', hideSplash);
+    setTimeout(hideSplash, 4500);
+
+    const isStandalone = window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true;
+    const isDismissed = (() => { try { return sessionStorage.getItem('pwa_pill_hide') === '1'; } catch (e) { return false; } })();
+
+    if (!isStandalone && !isDismissed) {
+      pill.classList.add('show');
+    }
+
+    window.addEventListener('beforeinstallprompt', (e) => {
+      e.preventDefault();
+      deferredPrompt = e;
+      if (!isStandalone && !isDismissed) pill.classList.add('show');
+    });
+
+    window.addEventListener('appinstalled', () => {
+      deferredPrompt = null;
+      pill.classList.remove('show');
+    });
+
+    function dismissInstall(e) {
+      e.stopPropagation();
+      pill.classList.remove('show');
+      try { sessionStorage.setItem('pwa_pill_hide', '1'); } catch (err) {}
+    }
+
+    function closeGuide() { guideModal.classList.remove('open'); }
+
+    async function handleInstallClick() {
+      if (deferredPrompt) {
+        deferredPrompt.prompt();
+        const choice = await deferredPrompt.userChoice;
+        deferredPrompt = null;
+        if (choice && choice.outcome === 'accepted') pill.classList.remove('show');
+        return;
+      }
+      const ua = navigator.userAgent || '';
+      const isIOS = /iPad|iPhone|iPod/.test(ua);
+      const stepsEl = document.getElementById('guide-steps');
+      if (isIOS) {
+        stepsEl.innerHTML = '<ol>'
+          + '<li>Mở trang này bằng trình duyệt <b>Safari</b>.</li>'
+          + '<li>Bấm biểu tượng <b>Chia sẻ</b> (ô vuông có mũi tên lên ở thanh dưới).</li>'
+          + '<li>Chọn <b>"Thêm vào MH chính" (Add to Home Screen)</b> → bấm <b>Thêm</b>.</li>'
+          + '</ol>';
+      } else if (/Android/i.test(ua)) {
+        stepsEl.innerHTML = '<ol>'
+          + '<li>Mở trang này bằng trình duyệt <b>Chrome</b>.</li>'
+          + '<li>Bấm biểu tượng <b>⋮</b> (góc trên bên phải).</li>'
+          + '<li>Chọn <b>"Cài đặt ứng dụng"</b> hoặc <b>"Thêm vào Màn hình chính"</b>.</li>'
+          + '</ol>';
+      } else {
+        stepsEl.innerHTML = '<ol>'
+          + '<li>Trên <b>Chrome / Edge</b> máy tính, bấm biểu tượng <b>Cài đặt (⊕ / màn hình có mũi tên)</b> ở góc phải thanh địa chỉ.</li>'
+          + '<li>Hoặc vào menu <b>⋮ → Lưu và chia sẻ → Cài đặt trang dưới dạng ứng dụng</b>.</li>'
+          + '<li>Chọn <b>Cài đặt</b> để tạo biểu tượng ngoài Desktop và Start Menu.</li>'
+          + '</ol>';
+      }
+      guideModal.classList.add('open');
+    }
+
+    if ('serviceWorker' in navigator) {
+      navigator.serviceWorker.register('./sw.js').catch(() => {});
+    }
+  </script>
+</body>
+</html>
