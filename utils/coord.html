@@ -1,0 +1,2023 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Chuyển đổi tọa độ WGS84 ⇄ VN-2000</title>
+<style>
+:root{
+  --bg:#f1f5f9;--panel:#ffffff;--ink:#0f172a;--mute:#475569;--line:#cbd5e1;
+  --acc:#0369a1;--acc-hover:#0284c7;--accink:#ffffff;--acc-soft:rgba(3,105,161,.1);
+  --warn:#c2410c;--warn-soft:rgba(194,65,12,.1);--ok:#047857;--ok-soft:rgba(4,120,87,.1);
+  --field:#f8fafc;--shadow:0 1px 3px rgba(15,23,42,.06),0 4px 12px rgba(15,23,42,.04);
+  --radius:12px;--radius-sm:8px;--tr:160ms cubic-bezier(.4,0,.2,1);
+}
+@media (prefers-color-scheme:dark){
+  :root:not([data-theme="light"]){
+    color-scheme:dark;
+    --bg:#0b1120;--panel:#111827;--ink:#f1f5f9;--mute:#94a3b8;--line:#1e293b;
+    --acc:#38bdf8;--acc-hover:#7dd3fc;--accink:#082f49;--acc-soft:rgba(56,189,248,.14);
+    --warn:#fb923c;--warn-soft:rgba(251,146,60,.14);--ok:#34d399;--ok-soft:rgba(52,211,153,.14);
+    --field:#0f172a;--shadow:0 1px 3px rgba(0,0,0,.3),0 6px 18px rgba(0,0,0,.25);
+  }
+}
+:root[data-theme="dark"]{
+  color-scheme:dark;
+  --bg:#0b1120;--panel:#111827;--ink:#f1f5f9;--mute:#94a3b8;--line:#1e293b;
+  --acc:#38bdf8;--acc-hover:#7dd3fc;--accink:#082f49;--acc-soft:rgba(56,189,248,.14);
+  --warn:#fb923c;--warn-soft:rgba(251,146,60,.14);--ok:#34d399;--ok-soft:rgba(52,211,153,.14);
+  --field:#0f172a;--shadow:0 1px 3px rgba(0,0,0,.3),0 6px 18px rgba(0,0,0,.25);
+}
+@media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*{box-sizing:border-box}
+body{
+  margin:0;background:var(--bg);color:var(--ink);
+  font:16px/1.5 "Segoe UI",system-ui,-apple-system,Roboto,Arial,sans-serif;
+  padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);
+  -webkit-font-smoothing:antialiased;
+}
+main{max-width:920px;margin:0 auto;padding:20px 16px 48px}
+.hdr{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;margin-bottom:16px}
+.hdr-brand{display:flex;align-items:flex-start;gap:12px}
+.hdr-logo{
+  width:44px;height:44px;border-radius:10px;background:var(--acc);color:var(--accink);
+  display:grid;place-items:center;flex-shrink:0;box-shadow:var(--shadow);
+}
+h1{font-size:1.45rem;line-height:1.25;margin:0 0 4px;letter-spacing:-.015em}
+.sub{color:var(--mute);margin:0;font-size:.94rem;max-width:60ch}
+.icon-btn{
+  width:44px;height:44px;border-radius:10px;border:1px solid var(--line);
+  background:var(--panel);color:var(--ink);cursor:pointer;display:grid;place-items:center;
+  flex-shrink:0;transition:border-color var(--tr),background-color var(--tr);
+}
+.icon-btn:hover{border-color:var(--acc);background:var(--acc-soft)}
+.panel{
+  background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);
+  padding:18px;margin-bottom:14px;box-shadow:var(--shadow);
+}
+.panel-hdr{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:8px;flex-wrap:wrap}
+.panel-title{display:inline-flex;align-items:center;gap:8px;font-weight:600;font-size:1rem}
+.panel-title svg{color:var(--acc);flex-shrink:0}
+.seg{
+  display:grid;grid-template-columns:1fr 1fr;border:1px solid var(--line);
+  background:var(--field);border-radius:10px;padding:4px;gap:4px;margin-bottom:14px;
+}
+.seg button{
+  min-height:44px;padding:9px 12px;font:inherit;font-size:.95rem;font-weight:600;
+  border:0;border-radius:7px;background:transparent;color:var(--mute);cursor:pointer;
+  display:inline-flex;align-items:center;justify-content:center;gap:8px;
+  transition:background-color var(--tr),color var(--tr),box-shadow var(--tr);
+}
+.seg button:hover:not([aria-pressed="true"]){color:var(--ink);background:var(--acc-soft)}
+.seg button[aria-pressed="true"]{background:var(--acc);color:var(--accink);box-shadow:0 1px 2px rgba(0,0,0,.12)}
+.tabs{margin-bottom:16px}
+.row{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+@media(max-width:600px){.row{grid-template-columns:1fr}}
+label{display:block;font-size:.88rem;font-weight:500;color:var(--mute);margin-bottom:5px}
+select,input[type="number"],input[type="text"],textarea{
+  width:100%;font:inherit;color:var(--ink);background:var(--field);
+  border:1px solid var(--line);border-radius:var(--radius-sm);padding:10px 12px;
+  min-height:44px;transition:border-color var(--tr),box-shadow var(--tr);
+}
+select:hover,input:hover,textarea:hover{border-color:var(--acc)}
+textarea{min-height:132px;font-family:Consolas,"Courier New",monospace;font-size:.92rem;resize:vertical;line-height:1.5}
+:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+.hint{font-size:.85rem;color:var(--mute);margin:6px 0 0}
+.hint.ok{color:var(--ok);font-weight:500}
+.btns{display:flex;gap:10px;flex-wrap:wrap;margin-top:12px}
+.btns button{
+  min-height:44px;font:inherit;font-size:.94rem;font-weight:600;padding:10px 16px;
+  border-radius:var(--radius-sm);cursor:pointer;border:1px solid var(--acc);
+  background:var(--acc);color:var(--accink);display:inline-flex;align-items:center;gap:7px;
+  transition:background-color var(--tr),border-color var(--tr),transform var(--tr),opacity var(--tr);
+}
+.btns button:hover:not(:disabled){background:var(--acc-hover);border-color:var(--acc-hover)}
+.btns button:active:not(:disabled){transform:translateY(1px)}
+.btns button.alt{background:transparent;color:var(--acc);border-color:var(--line)}
+.btns button.alt:hover:not(:disabled){background:var(--acc-soft);border-color:var(--acc)}
+.btns button:disabled{opacity:.48;cursor:not-allowed}
+.tw{overflow-x:auto;border:1px solid var(--line);border-radius:var(--radius-sm);margin-top:10px}
+table{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums;font-size:.92rem}
+th,td{border-bottom:1px solid var(--line);padding:9px 10px;text-align:right;white-space:nowrap}
+tbody tr:last-child td{border-bottom:0}
+tbody tr:hover{background:var(--acc-soft)}
+th:first-child,td:first-child{text-align:center;width:44px}
+th:nth-child(2),td:nth-child(2){text-align:left;font-weight:600}
+th{color:var(--mute);font-weight:600;background:var(--field)}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:10px;margin-bottom:10px}
+.stat{background:var(--field);border:1px solid var(--line);border-radius:var(--radius-sm);padding:10px 12px}
+.stat-k{font-size:.78rem;color:var(--mute);text-transform:uppercase;letter-spacing:.03em}
+.stat-v{font-size:1.05rem;font-weight:700;font-variant-numeric:tabular-nums;margin-top:2px}
+.err{
+  color:var(--warn);font-size:.9rem;margin:10px 0 0;padding:10px 12px;
+  background:var(--warn-soft);border-radius:var(--radius-sm);border:1px solid var(--warn);
+}
+.err:empty{display:none}
+details summary{cursor:pointer;font-weight:600;min-height:32px;display:flex;align-items:center;gap:8px;list-style:none}
+details summary::-webkit-details-marker{display:none}
+.pg{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-top:12px}
+@media(max-width:680px){.pg{grid-template-columns:repeat(2,1fr)}}
+.note{font-size:.84rem;color:var(--mute);margin-top:10px;line-height:1.5}
+.chk{
+  display:flex;gap:10px;align-items:center;min-height:40px;padding:4px 0;
+  color:var(--ink);font-size:.95rem;cursor:pointer;margin:0;font-weight:400;
+}
+.chk input,th input[type="checkbox"],td input[type="checkbox"]{
+  width:18px;height:18px;accent-color:var(--acc);cursor:pointer;margin:0;
+}
+[hidden]{display:none!important}
+.dropzone{
+  position:relative;border:1.5px dashed var(--line);border-radius:var(--radius-sm);
+  background:var(--field);padding:16px;text-align:center;cursor:pointer;
+  transition:border-color var(--tr),background-color var(--tr);margin-top:6px;
+}
+.dropzone:hover,.dropzone.drag{border-color:var(--acc);background:var(--acc-soft)}
+.dropzone input[type="file"]{
+  position:absolute;inset:0;opacity:0;cursor:pointer;width:100%;height:100%;
+}
+.dropzone-txt{font-size:.92rem;color:var(--mute);pointer-events:none}
+.dropzone-txt strong{color:var(--acc)}
+.dropzone-file{margin-top:4px;font-size:.86rem;font-weight:600;color:var(--ink)}
+#dsvg text{fill:var(--ink);font-size:10px}
+.map{
+  position:relative;height:420px;overflow:hidden;border:1px solid var(--line);
+  border-radius:var(--radius-sm);background:var(--field);touch-action:none;cursor:grab;margin-top:10px;
+}
+.map:active{cursor:grabbing}
+.map .tl,.map .sv{position:absolute;left:0;top:0;width:100%;height:100%;pointer-events:none}
+.map .tl img{position:absolute;width:256px;height:256px;max-width:none;user-select:none}
+.mapb{position:absolute;right:10px;top:10px;display:flex;flex-direction:column;gap:6px;z-index:2}
+.mapb button{
+  width:44px;height:44px;font-size:1.2rem;font-weight:600;border-radius:8px;
+  border:1px solid var(--line);background:var(--panel);color:var(--ink);cursor:pointer;
+  box-shadow:0 2px 6px rgba(0,0,0,.18);display:grid;place-items:center;
+  transition:background-color var(--tr),border-color var(--tr);
+}
+.mapb button:hover{border-color:var(--acc);background:var(--field)}
+.map .attr{position:absolute;left:8px;bottom:6px;font-size:.72rem;color:#fff;text-shadow:0 1px 3px #000;z-index:2}
+.thumbs{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+.thumbs img{height:84px;min-width:44px;border:1px solid var(--line);border-radius:6px;cursor:zoom-in;object-fit:cover}
+.big{display:block;max-width:100%;margin-top:10px;border:1px solid var(--line);border-radius:8px}
+.badges{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+.badge{
+  display:inline-flex;align-items:center;gap:6px;padding:4px 10px;border-radius:999px;
+  font-size:.82rem;font-weight:600;background:var(--field);border:1px solid var(--line);color:var(--ink);
+}
+.xl-bar{display:flex;gap:8px;flex-wrap:wrap;margin:6px 0 8px}
+.xl-bar button{
+  min-height:36px;padding:6px 12px;font:inherit;font-size:.86rem;font-weight:600;
+  border-radius:var(--radius-sm);border:1px solid var(--line);background:var(--field);
+  color:var(--ink);cursor:pointer;display:inline-flex;align-items:center;gap:6px;
+  transition:border-color var(--tr),background-color var(--tr);
+}
+.xl-bar button:hover{border-color:var(--acc);background:var(--acc-soft);color:var(--acc)}
+.xl-wrap{margin-top:0;max-height:340px;overflow-y:auto}
+.xl-table th,.xl-table td{padding:0;text-align:left;border-right:1px solid var(--line)}
+.xl-table th:last-child,.xl-table td:last-child{border-right:0}
+.xl-table th{padding:8px 10px;position:sticky;top:0;z-index:1;font-size:.84rem}
+.xl-table th:first-child,.xl-table td:first-child{width:42px;text-align:center;color:var(--mute);font-size:.84rem;background:var(--field)}
+.xl-table th:last-child,.xl-table td:last-child{width:40px;text-align:center}
+.xl-table td input{
+  width:100%;min-height:38px;padding:6px 10px;border:0;border-radius:0;background:transparent;
+  color:var(--ink);font:inherit;font-size:.92rem;font-variant-numeric:tabular-nums;
+}
+.xl-table td:nth-child(3) input,.xl-table td:nth-child(4) input{
+  font-family:Consolas,"Courier New",monospace;text-align:right;
+}
+.xl-table td input:focus{background:var(--acc-soft);outline:2px solid var(--acc);outline-offset:-2px}
+.xl-del{
+  width:100%;height:38px;border:0;background:transparent;color:var(--mute);cursor:pointer;
+  font-size:1.1rem;line-height:1;display:grid;place-items:center;
+}
+.xl-del:hover{color:var(--warn);background:var(--warn-soft)}
+.ocr-raw{
+  margin-top:8px;padding:10px;border:1px solid var(--line);border-radius:var(--radius-sm);
+  background:var(--field);font-family:Consolas,"Courier New",monospace;font-size:.82rem;
+  white-space:pre-wrap;max-height:160px;overflow:auto;
+}
+</style>
+</head>
+<body>
+<main>
+<header class="hdr">
+  <div class="hdr-brand">
+    <div class="hdr-logo" aria-hidden="true">
+      <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <polygon points="3 6 9 3 15 6 21 3 21 18 15 21 9 18 3 21"></polygon>
+        <line x1="9" y1="3" x2="9" y2="18"></line>
+        <line x1="15" y1="6" x2="15" y2="21"></line>
+      </svg>
+    </div>
+    <div>
+      <h1>Chuyển đổi tọa độ WGS84 ⇄ VN-2000</h1>
+      <p class="sub">Tính toán trực tiếp trên trình duyệt, không gửi dữ liệu ra ngoài. Hỗ trợ xuất DXF, KMZ và chuyển đổi bản vẽ CAD.</p>
+    </div>
+  </div>
+  <button type="button" class="icon-btn" id="themeBtn" aria-label="Đổi giao diện sáng tối" title="Đổi giao diện sáng / tối">
+    <svg id="themeIcon" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+      <circle cx="12" cy="12" r="4"></circle>
+      <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"></path>
+    </svg>
+  </button>
+</header>
+
+<div class="seg tabs" role="group" aria-label="Hợp phần">
+  <button type="button" id="t1" aria-pressed="true">
+    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"></path><circle cx="12" cy="10" r="3"></circle></svg>
+    Hợp phần 1: Chuyển tọa độ
+  </button>
+  <button type="button" id="t2" aria-pressed="false">
+    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14.5 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7.5L14.5 2z"></path><polyline points="14 2 14 8 20 8"></polyline></svg>
+    Hợp phần 2: Chuyển bản vẽ
+  </button>
+</div>
+
+<div id="part1">
+  <div class="btns" id="ins" hidden style="margin:0 0 14px"><button type="button" id="inb">Cài đặt thành ứng dụng máy tính</button></div>
+
+  <section class="panel">
+    <div class="seg" role="group" aria-label="Chiều chuyển đổi">
+      <button type="button" id="m1" aria-pressed="false">WGS84 → VN-2000</button>
+      <button type="button" id="m2" aria-pressed="true">VN-2000 → WGS84</button>
+    </div>
+    <div class="row">
+      <div><label for="prov">Tỉnh / thành (kinh tuyến trục)</label><select id="prov"></select></div>
+      <div><label for="lon0">Kinh tuyến trục (độ thập phân)</label><input id="lon0" type="number" step="any"></div>
+    </div>
+    <div style="margin-top:12px">
+      <div class="panel-hdr" style="margin-bottom:4px">
+        <label id="inl" style="margin:0"></label>
+      </div>
+      <div class="xl-bar">
+        <button type="button" id="addRow">+ Thêm dòng</button>
+        <button type="button" id="swapXY">Hoán đổi X ⇄ Y</button>
+        <button type="button" id="pasteXl">Dán từ Excel</button>
+        <button type="button" id="copyXl">Sao chép bảng nhập</button>
+        <button type="button" id="clearXl">Xóa bảng</button>
+        <button type="button" id="pickOcrImg">Trích xuất từ ảnh (OCR)</button>
+      </div>
+      <div class="tw xl-wrap">
+        <table class="xl-table" id="inTb">
+          <thead></thead>
+          <tbody></tbody>
+        </table>
+      </div>
+      <p class="hint" id="inh"></p>
+    </div>
+    <div class="btns">
+      <button type="button" id="go">
+        <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="16 3 21 3 21 8"></polyline><line x1="4" y1="20" x2="21" y2="3"></line><polyline points="21 16 21 21 16 21"></polyline><line x1="15" y1="15" x2="21" y2="21"></line><line x1="4" y1="4" x2="9" y2="9"></line></svg>
+        Chuyển đổi
+      </button>
+      <button type="button" id="goDxf">Xuất DXF (nối điểm)</button>
+      <button type="button" class="alt" id="ex">Dùng dữ liệu mẫu</button>
+      <button type="button" class="alt" id="cp">Sao chép kết quả</button>
+    </div>
+    <p class="err" id="err" role="alert"></p>
+  </section>
+
+  <section class="panel" id="imp">
+    <div class="panel-hdr">
+      <span class="panel-title">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="2" ry="2"></rect><circle cx="8.5" cy="8.5" r="1.5"></circle><polyline points="21 15 16 10 5 21"></polyline></svg>
+        Trích xuất tọa độ từ ảnh (OCR)
+      </span>
+    </div>
+    <p class="hint" style="margin-top:0">Chọn, kéo thả hoặc dán ảnh (Ctrl+V) bảng tọa độ. Phần mềm sẽ tự động nhận dạng và điền tọa độ vào bảng nhập ở trên.</p>
+    <div class="dropzone" id="imDrop" tabindex="0">
+      <input type="file" id="imf" accept="image/*" multiple aria-label="Chọn ảnh tọa độ">
+      <div class="dropzone-txt"><strong>Chọn ảnh</strong>, kéo thả hoặc bấm Ctrl+V để dán ảnh vào đây</div>
+      <div class="dropzone-file" id="imName"></div>
+    </div>
+    <label class="chk" style="margin-top:6px"><input type="checkbox" id="autoOcr" checked>Tự động trích xuất tọa độ ngay khi chọn / dán ảnh</label>
+    <div class="btns" id="rdb" style="margin-top:8px"><button type="button" id="rd">Trích xuất &amp; đẩy lên bảng nhập ↑</button><button type="button" class="alt" id="rdx">Trích xuất và tải DXF</button></div>
+    <p class="hint" id="immsg" role="status"></p>
+    <details id="ocrRawWrap" hidden style="margin-top:8px">
+      <summary style="font-size:.86rem;color:var(--mute)">Văn bản nhận dạng từ ảnh (đối chiếu)</summary>
+      <pre class="ocr-raw" id="ocrRaw"></pre>
+    </details>
+    <div id="thumbs" class="thumbs"></div>
+    <img id="big" class="big" alt="Ảnh phóng to" hidden>
+  </section>
+
+  <section class="panel">
+    <div class="panel-hdr">
+      <span class="panel-title">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 3h18v18H3z"></path><path d="M3 9h18M9 21V9"></path></svg>
+        Bảng kết quả chuyển đổi
+      </span>
+    </div>
+    <div class="stats" id="stats1" hidden></div>
+    <div class="tw"><table id="tb"><thead></thead><tbody></tbody></table></div>
+    <p class="hint" id="selmsg"></p>
+    <p class="hint" id="cpmsg" role="status"></p>
+  </section>
+
+  <section class="panel" id="mp1" hidden>
+    <div class="panel-hdr">
+      <span class="panel-title">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"></circle><line x1="2" y1="12" x2="22" y2="12"></line><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"></path></svg>
+        Xem trên ảnh vệ tinh
+      </span>
+      <button type="button" class="alt" id="sm1" style="min-height:38px;padding:7px 14px;border:1px solid var(--acc);border-radius:8px;background:transparent;color:var(--acc);font:inherit;font-weight:600;cursor:pointer">Xem trên ảnh vệ tinh</button>
+    </div>
+    <p class="hint" style="margin-top:0">Cần có mạng. Hiển thị các điểm đang chọn trên ảnh Esri World Imagery. Kéo để di chuyển, cuộn chuột hoặc dùng nút + / − để phóng to, thu nhỏ.</p>
+    <div id="map1" class="map" hidden></div>
+    <p class="hint" id="mapmsg1" role="status"></p>
+  </section>
+
+  <section class="panel">
+    <div class="panel-hdr">
+      <span class="panel-title">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="7 10 12 15 17 10"></polyline><line x1="12" y1="15" x2="12" y2="3"></line></svg>
+        Xuất bản vẽ DXF / KMZ
+      </span>
+    </div>
+    <p class="hint" style="margin-top:0">Các điểm được nối tự động theo thứ tự dòng nhập. DXF dùng tọa độ VN-2000 (mét), KMZ dùng tọa độ WGS84 để mở trong Google Earth.</p>
+    <label class="chk"><input type="checkbox" id="oc" checked> Nối kín (điểm cuối nối về điểm đầu)</label>
+    <label class="chk"><input type="checkbox" id="on" checked> Ghi tên mốc và đánh dấu điểm</label>
+    <label class="chk"><input type="checkbox" id="os" checked> Đặt Y làm trục ngang, X làm trục đứng (Bắc hướng lên)</label>
+    <div class="btns">
+      <button type="button" id="dl">Tải file DXF</button>
+      <button type="button" class="alt" id="cd">Sao chép nội dung DXF</button>
+      <button type="button" id="kz">Tải file KMZ</button>
+      <button type="button" class="alt" id="ck">Sao chép nội dung KML</button>
+    </div>
+    <p class="hint" id="dlmsg" role="status">File RanhGioi_DuAn.dxf sẽ được lưu, mở bằng AutoCAD, BricsCAD hoặc QGIS.</p>
+  </section>
+
+  <section class="panel">
+    <details>
+      <summary>
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"></circle><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"></path></svg>
+        Tham số nâng cao (Helmert 7 tham số &amp; k0)
+      </summary>
+      <div class="pg">
+        <div><label for="p0">ΔX (m)</label><input id="p0" type="number" step="any" value="-191.90441429"></div>
+        <div><label for="p1">ΔY (m)</label><input id="p1" type="number" step="any" value="-39.30318279"></div>
+        <div><label for="p2">ΔZ (m)</label><input id="p2" type="number" step="any" value="-111.45032835"></div>
+        <div><label for="p3">Xoay X (giây)</label><input id="p3" type="number" step="any" value="-0.00928836"></div>
+        <div><label for="p4">Xoay Y (giây)</label><input id="p4" type="number" step="any" value="0.01975479"></div>
+        <div><label for="p5">Xoay Z (giây)</label><input id="p5" type="number" step="any" value="-0.00427372"></div>
+        <div><label for="p6">Tỉ lệ (ppm)</label><input id="p6" type="number" step="any" value="0.252906278"></div>
+        <div><label for="k0">Hệ số k0</label><input id="k0" type="number" step="any" value="0.9999"></div>
+      </div>
+      <div class="btns"><button type="button" class="alt" id="resetPrm">Khôi phục tham số mặc định</button></div>
+      <p class="note">Mặc định: chiếu UTM ngang 3° (k0 = 0.9999, X₀ = 0, Y₀ = 500000 m) trên elipsoid WGS84, 7 tham số Helmert (kiểu vector vị trí) theo Thông tư 973/2001/TT-BTNMT. Với múi 6° hãy đặt k0 = 0.9996. Kinh tuyến trục của từng tỉnh nên đối chiếu lại với văn bản hiện hành. Kiểm tra bằng một điểm khống chế đã biết trước khi dùng cho hồ sơ chính thức.</p>
+    </details>
+  </section>
+</div>
+
+<div id="part2" hidden>
+  <section class="panel">
+    <div class="seg" role="group" aria-label="Chiều chuyển bản vẽ">
+      <button type="button" id="d1" aria-pressed="true">DXF / DGN → KMZ</button>
+      <button type="button" id="d2" aria-pressed="false">KMZ / KML → DXF</button>
+    </div>
+    <div class="row">
+      <div><label for="prov2">Tỉnh / thành (kinh tuyến trục)</label><select id="prov2"></select></div>
+      <div><label for="dcrs">Hệ tọa độ của bản vẽ CAD</label><select id="dcrs"><option value="vn">VN-2000 (mét)</option><option value="wgs">WGS84 (độ kinh, vĩ)</option></select></div>
+    </div>
+    <label class="chk" style="margin-top:8px"><input type="checkbox" id="dsw" checked> Trục ngang CAD là Y (Đông), trục đứng là X (Bắc)</label>
+    <p class="hint" style="margin-top:2px">Dùng chung 7 tham số và hệ số k0 ở Hợp phần 1. Mục này bỏ qua nếu chọn WGS84.</p>
+    <div style="margin-top:12px">
+      <label for="df">Chọn file bản vẽ</label>
+      <div class="dropzone" id="dfDrop">
+        <input type="file" id="df" accept=".dxf,.dgn">
+        <div class="dropzone-txt"><strong>Chọn file bản vẽ</strong> hoặc kéo thả vào đây</div>
+        <div class="dropzone-file" id="dfName"></div>
+      </div>
+    </div>
+    <div class="btns">
+      <button type="button" id="dgo">Chuyển đổi bản vẽ</button>
+      <button type="button" class="alt" id="dex">Chạy thử bằng bản vẽ mẫu</button>
+      <button type="button" class="alt" id="dsv" disabled>Tải kết quả</button>
+    </div>
+    <p class="err" id="derr" role="alert"></p>
+    <p class="hint" id="dmsg" role="status"></p>
+  </section>
+
+  <section class="panel">
+    <div class="panel-hdr">
+      <span class="panel-title">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="1 6 1 22 8 18 16 22 23 18 23 2 16 6 8 2 1 6"></polygon></svg>
+        Xem trước bản vẽ
+      </span>
+    </div>
+    <svg id="dsvg" viewBox="0 0 600 400" width="100%" style="display:block;background:var(--field);border:1px solid var(--line);border-radius:8px" role="img" aria-label="Xem trước bản vẽ"></svg>
+    <div class="badges" id="dbadges" hidden></div>
+    <p class="hint" id="dinfo"></p>
+    <div id="mp2" hidden>
+      <div class="btns"><button type="button" class="alt" id="sm2">Xem trên ảnh vệ tinh</button></div>
+      <div id="map2" class="map" hidden></div>
+      <p class="hint" id="mapmsg2" role="status"></p>
+    </div>
+    <p class="note">DXF đọc được: điểm, đường, polyline, đường tròn, cung, chữ, khối (lấy điểm chèn). Không đọc DXF nhị phân, spline, hatch, dimension. DGN: xem hướng dẫn khi chọn file .dgn.</p>
+  </section>
+</div>
+</main>
+
+<script>
+window.OFFLINE = true;
+window.claude = {
+  use(name) {
+    if (name !== 'downloads') return Promise.resolve(null);
+    return Promise.resolve({
+      save({ filename, data }) {
+        return new Promise((resolve) => {
+          const url = URL.createObjectURL(new Blob([data], { type: 'application/octet-stream' }));
+          const a = document.createElement('a');
+          a.href = url;
+          a.download = filename;
+          document.body.appendChild(a);
+          a.click();
+          a.remove();
+          setTimeout(() => URL.revokeObjectURL(url), 1000);
+          resolve();
+        });
+      }
+    });
+  }
+};
+</script>
+
+<script>
+(() => {
+  'use strict';
+
+  const PROVINCES = [
+    ['Hà Giang', 105.5], ['Cao Bằng', 105.75], ['Lạng Sơn', 107.25], ['Bắc Kạn', 106.5],
+    ['Thái Nguyên', 106.5], ['Tuyên Quang', 106], ['Lào Cai', 104.75], ['Yên Bái', 104.75],
+    ['Phú Thọ', 104.75], ['Vĩnh Phúc', 105], ['Hà Nội', 105], ['Bắc Ninh', 105.5],
+    ['Bắc Giang', 107], ['Quảng Ninh', 107.75], ['Hải Phòng', 105.75], ['Hải Dương', 105.5],
+    ['Hưng Yên', 105.5], ['Hà Nam', 105], ['Nam Định', 105.5], ['Thái Bình', 105.5],
+    ['Ninh Bình', 105], ['Hòa Bình', 106], ['Sơn La', 104], ['Điện Biên', 103],
+    ['Lai Châu', 103], ['Thanh Hóa', 105], ['Nghệ An', 104.75], ['Hà Tĩnh', 105.5],
+    ['Quảng Bình', 106], ['Quảng Trị', 106.25], ['Thừa Thiên Huế', 107], ['Đà Nẵng', 107.75],
+    ['Quảng Nam', 107.75], ['Quảng Ngãi', 108], ['Bình Định', 108.25], ['Phú Yên', 108.5],
+    ['Khánh Hòa', 108.25], ['Ninh Thuận', 108.25], ['Bình Thuận', 108.5], ['Kon Tum', 107.5],
+    ['Gia Lai', 108.5], ['Đắk Lắk', 108.5], ['Đắk Nông', 107.5], ['Lâm Đồng', 107.75],
+    ['Bình Phước', 106.25], ['Tây Ninh', 105.5], ['Bình Dương', 105.75], ['Đồng Nai', 107.75],
+    ['Bà Rịa - Vũng Tàu', 107.75], ['TP. Hồ Chí Minh', 105.75], ['Long An', 105.75], ['Tiền Giang', 105.75],
+    ['Bến Tre', 105.75], ['Trà Vinh', 105.5], ['Vĩnh Long', 105.5], ['Đồng Tháp', 105],
+    ['An Giang', 104.75], ['Kiên Giang', 104.5], ['Cần Thơ', 105], ['Hậu Giang', 105],
+    ['Sóc Trăng', 105.5], ['Bạc Liêu', 105], ['Cà Mau', 104.5]
+  ];
+
+  const DEFAULT_HELMERT = ['-191.90441429', '-39.30318279', '-111.45032835', '-0.00928836', '0.01975479', '-0.00427372', '0.252906278', '0.9999'];
+
+  const SAMPLE = {
+    1: 'Huế-1 16.4637 107.5909\nHuế-2 16.4700 107.5950',
+    2: 'M1 1819989.46 555635.75\nM2 1819987.02 555613.83\nM3 1819967.42 555614.64\nM4 1819967.39 555613.09'
+  };
+
+  const $ = (id) => document.getElementById(id);
+  const esc = (s) => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+
+  const minMax = (arr) => {
+    let lo = arr[0], hi = arr[0];
+    for (let i = 1; i < arr.length; i++) {
+      if (arr[i] < lo) lo = arr[i];
+      if (arr[i] > hi) hi = arr[i];
+    }
+    return [lo, hi];
+  };
+
+  // --- Theme toggle ---
+  const initTheme = () => {
+    const root = document.documentElement;
+    const btn = $('themeBtn');
+    const icon = $('themeIcon');
+    const sunSvg = '<circle cx="12" cy="12" r="4"></circle><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"></path>';
+    const moonSvg = '<path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path>';
+    const isDark = () => {
+      const t = root.getAttribute('data-theme');
+      if (t) return t === 'dark';
+      return window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
+    };
+    const renderIcon = () => { icon.innerHTML = isDark() ? sunSvg : moonSvg; };
+    try {
+      const saved = localStorage.getItem('vn2000_theme');
+      if (saved === 'light' || saved === 'dark') root.setAttribute('data-theme', saved);
+    } catch (_) {}
+    renderIcon();
+    btn.addEventListener('click', () => {
+      const next = isDark() ? 'light' : 'dark';
+      root.setAttribute('data-theme', next);
+      try { localStorage.setItem('vn2000_theme', next); } catch (_) {}
+      renderIcon();
+    });
+  };
+
+  // --- Geodesy & Transverse Mercator (WGS84 / VN-2000) ---
+  const A = 6378137;
+  const F = 1 / 298.257223563;
+  const E2 = F * (2 - F);
+  const DEG = Math.PI / 180;
+  const n = F / (2 - F);
+  const AA = (A / (1 + n)) * (1 + (n * n) / 4 + (n * n * n * n) / 64);
+  const AL = [n / 2 - (2 * n * n) / 3 + (5 * n * n * n) / 16, (13 * n * n) / 48 - (3 * n * n * n) / 5, (61 * n * n * n) / 240];
+  const BE = [n / 2 - (2 * n * n) / 3 + (37 * n * n * n) / 96, (n * n) / 48 + (n * n * n) / 15, (17 * n * n * n) / 480];
+  const DE = [2 * n - (2 * n * n) / 3 - 2 * n * n * n, (7 * n * n) / 3 - (8 * n * n * n) / 5, (56 * n * n * n) / 15];
+
+  const toECEF = (lat, lon) => {
+    const s = Math.sin(lat), c = Math.cos(lat);
+    const N = A / Math.sqrt(1 - E2 * s * s);
+    return [N * c * Math.cos(lon), N * c * Math.sin(lon), N * (1 - E2) * s];
+  };
+
+  const toGeo = ([x, y, z]) => {
+    const lon = Math.atan2(y, x);
+    const p = Math.hypot(x, y);
+    let lat = Math.atan2(z, p * (1 - E2));
+    for (let i = 0; i < 8; i++) {
+      const s = Math.sin(lat);
+      const N = A / Math.sqrt(1 - E2 * s * s);
+      lat = Math.atan2(z + E2 * N * s, p);
+    }
+    return [lat, lon];
+  };
+
+  const readParams = () => {
+    const v = [];
+    for (let i = 0; i < 7; i++) {
+      const val = parseFloat($(`p${i}`).value);
+      if (!Number.isFinite(val)) throw new Error(`Tham số nâng cao p${i} không hợp lệ.`);
+      v.push(val);
+    }
+    const arcsec = Math.PI / 648000;
+    return { t: [v[0], v[1], v[2]], r: [v[3] * arcsec, v[4] * arcsec, v[5] * arcsec], s: v[6] * 1e-6 };
+  };
+
+  const vnToWgs = ([x, y, z], { t, r: [rx, ry, rz], s }) => {
+    const k = 1 + s;
+    return [
+      t[0] + k * (x - rz * y + ry * z),
+      t[1] + k * (rz * x + y - rx * z),
+      t[2] + k * (-ry * x + rx * y + z)
+    ];
+  };
+
+  const wgsToVn = ([x, y, z], { t, r: [rx, ry, rz], s }) => {
+    const k = 1 + s;
+    const a = (x - t[0]) / k, b = (y - t[1]) / k, c = (z - t[2]) / k;
+    return [a + rz * b - ry * c, -rz * a + b + rx * c, ry * a - rx * b + c];
+  };
+
+  const tmForward = (lat, lon, lon0, k0) => {
+    const d = lon - lon0;
+    const sp = Math.sin(lat);
+    const q = (2 * Math.sqrt(n)) / (1 + n);
+    const t = Math.sinh(Math.atanh(sp) - q * Math.atanh(q * sp));
+    const xi = Math.atan2(t, Math.cos(d));
+    const et = Math.atanh(Math.sin(d) / Math.sqrt(1 + t * t));
+    let x = xi, e = et;
+    for (let j = 1; j <= 3; j++) {
+      x += AL[j - 1] * Math.sin(2 * j * xi) * Math.cosh(2 * j * et);
+      e += AL[j - 1] * Math.cos(2 * j * xi) * Math.sinh(2 * j * et);
+    }
+    return { N: k0 * AA * x, E: 500000 + k0 * AA * e };
+  };
+
+  const tmInverse = (N, E, lon0, k0) => {
+    const xi = N / (k0 * AA);
+    const et = (E - 500000) / (k0 * AA);
+    let x = xi, e = et;
+    for (let j = 1; j <= 3; j++) {
+      x -= BE[j - 1] * Math.sin(2 * j * xi) * Math.cosh(2 * j * et);
+      e -= BE[j - 1] * Math.cos(2 * j * xi) * Math.sinh(2 * j * et);
+    }
+    const ch = Math.asin(Math.sin(x) / Math.cosh(e));
+    let lat = ch;
+    for (let j = 1; j <= 3; j++) lat += DE[j - 1] * Math.sin(2 * j * ch);
+    return [lat, lon0 + Math.atan2(Math.sinh(e), Math.cos(x))];
+  };
+
+  const calcMetrics = (pts, closed) => {
+    if (pts.length < 2) return { perim: 0, area: 0 };
+    let perim = 0;
+    for (let i = 0; i < pts.length - 1; i++) {
+      perim += Math.hypot(pts[i + 1].E - pts[i].E, pts[i + 1].N - pts[i].N);
+    }
+    let area = 0;
+    if (closed && pts.length > 2) {
+      perim += Math.hypot(pts[0].E - pts[pts.length - 1].E, pts[0].N - pts[pts.length - 1].N);
+      for (let i = 0; i < pts.length; i++) {
+        const j = (i + 1) % pts.length;
+        area += pts[i].E * pts[j].N - pts[j].E * pts[i].N;
+      }
+      area = Math.abs(area) / 2;
+    }
+    return { perim, area };
+  };
+
+  // --- Shared helpers: Clipboard, Download, ZIP/CRC32 ---
+  const copyText = async (text) => {
+    try {
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        await navigator.clipboard.writeText(text);
+        return true;
+      }
+    } catch (_) {}
+    try {
+      const ta = document.createElement('textarea');
+      ta.value = text;
+      ta.style.position = 'fixed';
+      ta.style.opacity = '0';
+      document.body.appendChild(ta);
+      ta.select();
+      const ok = document.execCommand('copy');
+      ta.remove();
+      return ok;
+    } catch (_) {
+      return false;
+    }
+  };
+
+  const saveOutput = (filename, data, msgEl, okMsg, fallbackMsg) => {
+    window.claude.use('downloads')
+      .then((d) => {
+        if (!d) { msgEl.textContent = fallbackMsg; msgEl.className = 'hint'; return; }
+        return d.save({ filename, data }).then(() => {
+          msgEl.textContent = okMsg;
+          msgEl.className = 'hint ok';
+        });
+      })
+      .catch((e) => {
+        msgEl.className = 'hint';
+        msgEl.textContent = e && e.code === 'declined' ? 'Bạn đã hủy việc lưu file.' : fallbackMsg;
+      });
+  };
+
+  let crcTable = null;
+  const crc32 = (bytes) => {
+    if (!crcTable) {
+      crcTable = new Uint32Array(256);
+      for (let i = 0; i < 256; i++) {
+        let c = i;
+        for (let k = 0; k < 8; k++) c = (c & 1) ? (0xEDB88320 ^ (c >>> 1)) : (c >>> 1);
+        crcTable[i] = c >>> 0;
+      }
+    }
+    let r = 0xFFFFFFFF;
+    for (let i = 0; i < bytes.length; i++) r = crcTable[(r ^ bytes[i]) & 255] ^ (r >>> 8);
+    return (r ^ 0xFFFFFFFF) >>> 0;
+  };
+
+  const zipSingleFile = (name, text) => {
+    const enc = new TextEncoder();
+    const d = enc.encode(text);
+    const nm = enc.encode(name);
+    const cr = crc32(d);
+    const now = new Date();
+    const tm = (now.getHours() << 11) | (now.getMinutes() << 5) | (now.getSeconds() >> 1);
+    const dt = ((now.getFullYear() - 1980) << 9) | ((now.getMonth() + 1) << 5) | now.getDate();
+    const lh = 30 + nm.length, cd = 46 + nm.length;
+    const buf = new Uint8Array(lh + d.length + cd + 22);
+    const v = new DataView(buf.buffer);
+    v.setUint32(0, 0x04034b50, true); v.setUint16(4, 20, true); v.setUint16(6, 0x0800, true);
+    v.setUint16(8, 0, true); v.setUint16(10, tm, true); v.setUint16(12, dt, true);
+    v.setUint32(14, cr, true); v.setUint32(18, d.length, true); v.setUint32(22, d.length, true);
+    v.setUint16(26, nm.length, true); v.setUint16(28, 0, true);
+    buf.set(nm, 30); buf.set(d, lh);
+    const o = lh + d.length;
+    v.setUint32(o, 0x02014b50, true); v.setUint16(o + 4, 20, true); v.setUint16(o + 6, 20, true);
+    v.setUint16(o + 8, 0x0800, true); v.setUint16(o + 10, 0, true); v.setUint16(o + 12, tm, true);
+    v.setUint16(o + 14, dt, true); v.setUint32(o + 16, cr, true); v.setUint32(o + 20, d.length, true);
+    v.setUint32(o + 24, d.length, true); v.setUint16(o + 28, nm.length, true);
+    buf.set(nm, o + 46);
+    const e = o + cd;
+    v.setUint32(e, 0x06054b50, true); v.setUint16(e + 8, 1, true); v.setUint16(e + 10, 1, true);
+    v.setUint32(e + 12, cd, true); v.setUint32(e + 16, lh + d.length, true);
+    return buf;
+  };
+
+  // --- Province selectors ---
+  const sel = $('prov');
+  const sel2 = $('prov2');
+  const hueIdx = PROVINCES.findIndex(([name]) => name === 'Thừa Thiên Huế');
+  PROVINCES.forEach(([name, lon], i) => {
+    const label = `${name} (${lon}°)`;
+    const o1 = new Option(label, i);
+    const o2 = new Option(label, i);
+    sel.appendChild(o1);
+    sel2.appendChild(o2);
+  });
+  sel.value = hueIdx;
+  sel2.value = hueIdx;
+  const syncLon = (source) => {
+    const idx = source.value;
+    sel.value = idx;
+    sel2.value = idx;
+    $('lon0').value = PROVINCES[idx][1];
+  };
+  syncLon(sel);
+  sel.addEventListener('change', () => syncLon(sel));
+  sel2.addEventListener('change', () => syncLon(sel2));
+
+  // --- Dropzone visual wiring ---
+  const bindDropzone = (zoneEl, inputEl, nameEl, labelFn) => {
+    const updateName = () => {
+      const files = inputEl.files;
+      nameEl.textContent = files && files.length ? labelFn(files) : '';
+    };
+    inputEl.addEventListener('change', updateName);
+    ['dragenter', 'dragover'].forEach((ev) => zoneEl.addEventListener(ev, (e) => { e.preventDefault(); zoneEl.classList.add('drag'); }));
+    ['dragleave', 'drop'].forEach((ev) => zoneEl.addEventListener(ev, (e) => { e.preventDefault(); zoneEl.classList.remove('drag'); }));
+    zoneEl.addEventListener('drop', (e) => {
+      if (e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files.length) {
+        inputEl.files = e.dataTransfer.files;
+        inputEl.dispatchEvent(new Event('change'));
+      }
+    });
+  };
+
+  // --- Part 1: Coordinate Converter ---
+  let mode = 2;
+  let rows = [];
+  let inRows = [];
+
+  const normNumStr = (s) => {
+    const t = String(s ?? '').trim();
+    if (!t) return '';
+    if (/^-?\d+,\d+$/.test(t)) return t.replace(',', '.');
+    return t;
+  };
+
+  const renderInTable = () => {
+    const tb = $('inTb');
+    const c1 = mode === 1 ? 'Vĩ độ (WGS84)' : 'X (VN-2000)';
+    const c2 = mode === 1 ? 'Kinh độ (WGS84)' : 'Y (VN-2000)';
+    tb.tHead.innerHTML = `<tr><th>#</th><th>Tên điểm</th><th>${c1}</th><th>${c2}</th><th></th></tr>`;
+    if (!inRows.length) inRows.push({ name: '', a: '', b: '' });
+    tb.tBodies[0].innerHTML = inRows.map((r, i) =>
+      `<tr><td>${i + 1}</td>` +
+      `<td><input type="text" data-r="${i}" data-c="0" value="${esc(r.name)}" placeholder="M${i + 1}" aria-label="Tên điểm dòng ${i + 1}"></td>` +
+      `<td><input type="text" data-r="${i}" data-c="1" value="${esc(r.a)}" placeholder="${mode === 1 ? '16.4637' : '1819989.46'}" aria-label="${c1} dòng ${i + 1}"></td>` +
+      `<td><input type="text" data-r="${i}" data-c="2" value="${esc(r.b)}" placeholder="${mode === 1 ? '107.5909' : '555635.75'}" aria-label="${c2} dòng ${i + 1}"></td>` +
+      `<td><button type="button" class="xl-del" data-del="${i}" title="Xóa dòng ${i + 1}" aria-label="Xóa dòng ${i + 1}">×</button></td></tr>`
+    ).join('');
+  };
+
+  const parseGridLines = (text) => {
+    const out = [];
+    const lines = String(text || '').split(/\r?\n/);
+    for (let i = 0; i < lines.length; i++) {
+      const raw = lines[i].trim();
+      if (!raw) continue;
+      if (raw.includes('\t')) {
+        const cells = raw.split('\t').map((x) => x.trim());
+        const c0 = normNumStr(cells[0]), c1 = normNumStr(cells[1]), c2 = normNumStr(cells[2]);
+        if (cells.length >= 3 && Number.isFinite(Number(c1)) && Number.isFinite(Number(c2)) && c1 !== '' && c2 !== '') {
+          out.push({ name: cells[0] || `Điểm ${out.length + 1}`, a: c1, b: c2 });
+        } else if (cells.length === 2 && Number.isFinite(Number(c0)) && Number.isFinite(Number(c1)) && c0 !== '' && c1 !== '') {
+          out.push({ name: `Điểm ${out.length + 1}`, a: c0, b: c1 });
+        } else if (out.length === 0 && cells.length >= 2 && Number.isNaN(Number(c1))) {
+          continue; // skip header row from Excel
+        } else {
+          out.push({ name: cells[0] || '', a: c1 || '', b: c2 || '' });
+        }
+      } else {
+        const t = raw.split(/[\s,;]+/).filter(Boolean);
+        let name = `Điểm ${out.length + 1}`;
+        if (t.length > 2 || Number.isNaN(Number(normNumStr(t[0])))) name = t.shift();
+        out.push({ name, a: normNumStr(t[0]), b: normNumStr(t[1]) });
+      }
+    }
+    return out;
+  };
+
+  const setInFromText = (text) => {
+    inRows = parseGridLines(text);
+    if (!inRows.length) inRows = [{ name: '', a: '', b: '' }];
+    renderInTable();
+  };
+
+  const focusCell = (r, c) => {
+    const el = $('inTb').querySelector(`input[data-r="${r}"][data-c="${c}"]`);
+    if (el) { el.focus(); el.select(); }
+  };
+
+  $('inTb').addEventListener('input', (e) => {
+    const t = e.target;
+    if (!t.dataset || t.dataset.r === undefined) return;
+    const r = Number(t.dataset.r), c = Number(t.dataset.c);
+    const key = c === 0 ? 'name' : c === 1 ? 'a' : 'b';
+    inRows[r][key] = t.value;
+  });
+
+  $('inTb').addEventListener('click', (e) => {
+    const btn = e.target.closest('button[data-del]');
+    if (!btn) return;
+    const idx = Number(btn.dataset.del);
+    inRows.splice(idx, 1);
+    if (!inRows.length) inRows.push({ name: '', a: '', b: '' });
+    renderInTable();
+  });
+
+  $('inTb').addEventListener('keydown', (e) => {
+    const t = e.target;
+    if (!t.dataset || t.dataset.r === undefined) return;
+    const r = Number(t.dataset.r), c = Number(t.dataset.c);
+    if (e.key === 'Enter' || e.key === 'ArrowDown') {
+      e.preventDefault();
+      if (r + 1 >= inRows.length && e.key === 'Enter') {
+        inRows.push({ name: '', a: '', b: '' });
+        renderInTable();
+      }
+      focusCell(Math.min(r + 1, inRows.length - 1), c);
+    } else if (e.key === 'ArrowUp' && r > 0) {
+      e.preventDefault();
+      focusCell(r - 1, c);
+    }
+  });
+
+  $('inTb').addEventListener('paste', (e) => {
+    const t = e.target;
+    if (!t.dataset || t.dataset.r === undefined) return;
+    const txt = (e.clipboardData || window.clipboardData).getData('text');
+    if (!txt || (!txt.includes('\n') && !txt.includes('\t'))) return;
+    e.preventDefault();
+    const startR = Number(t.dataset.r), startC = Number(t.dataset.c);
+    const lines = txt.split(/\r?\n/).filter((l) => l.trim() !== '');
+    if (!lines.length) return;
+    const grid = lines.map((l) => l.includes('\t') ? l.split('\t').map((x) => x.trim()) : l.trim().split(/[\s,;]+/).filter(Boolean));
+    // Skip header row if first row has non-numeric coordinate columns
+    if (grid.length > 1 && grid[0].length >= 2 && Number.isNaN(Number(normNumStr(grid[0][grid[0].length - 1])))) {
+      grid.shift();
+    }
+    const keys = ['name', 'a', 'b'];
+    grid.forEach((cols, idx) => {
+      const rIdx = startR + idx;
+      while (inRows.length <= rIdx) inRows.push({ name: '', a: '', b: '' });
+      if (startC === 0 && cols.length === 2 && Number.isFinite(Number(normNumStr(cols[0]))) && Number.isFinite(Number(normNumStr(cols[1])))) {
+        if (!inRows[rIdx].name) inRows[rIdx].name = `Điểm ${rIdx + 1}`;
+        inRows[rIdx].a = normNumStr(cols[0]);
+        inRows[rIdx].b = normNumStr(cols[1]);
+      } else {
+        cols.forEach((val, ci) => {
+          const targetC = startC + ci;
+          if (targetC < 3) inRows[rIdx][keys[targetC]] = targetC === 0 ? val : normNumStr(val);
+        });
+      }
+    });
+    renderInTable();
+    runConvert();
+  });
+
+  $('addRow').addEventListener('click', () => {
+    inRows.push({ name: '', a: '', b: '' });
+    renderInTable();
+    focusCell(inRows.length - 1, 0);
+  });
+
+  $('swapXY').addEventListener('click', () => {
+    inRows.forEach((r) => {
+      const tmp = r.a;
+      r.a = r.b;
+      r.b = tmp;
+    });
+    renderInTable();
+    runConvert();
+  });
+
+  $('pasteXl').addEventListener('click', async () => {
+    const er = $('err');
+    er.textContent = '';
+    try {
+      const txt = await navigator.clipboard.readText();
+      if (!txt.trim()) { er.textContent = 'Bộ nhớ tạm đang trống.'; return; }
+      setInFromText(txt);
+      runConvert();
+    } catch (_) {
+      er.textContent = 'Trình duyệt không cho phép đọc bộ nhớ tạm tự động. Hãy bấm vào ô đầu tiên trong bảng và nhấn Ctrl+V.';
+    }
+  });
+
+  $('copyXl').addEventListener('click', async () => {
+    const t = inRows.filter((r) => r.name || r.a || r.b).map((r) => [r.name, r.a, r.b].join('\t')).join('\n');
+    if (!t) return;
+    const ok = await copyText(t);
+    const m = $('cpmsg');
+    m.className = ok ? 'hint ok' : 'hint';
+    m.textContent = ok ? 'Đã sao chép bảng nhập, có thể dán vào Excel.' : 'Không sao chép được.';
+  });
+
+  $('clearXl').addEventListener('click', () => {
+    inRows = [{ name: '', a: '', b: '' }];
+    renderInTable();
+    rows = [];
+    rows.vn = [];
+    $('tb').tHead.innerHTML = '';
+    $('tb').tBodies[0].innerHTML = '';
+    $('stats1').hidden = true;
+    $('selmsg').textContent = '';
+    $('err').textContent = '';
+    focusCell(0, 0);
+  });
+
+  const parseInput = () => {
+    const out = [];
+    for (let i = 0; i < inRows.length; i++) {
+      const r = inRows[i];
+      const n = String(r.name || '').trim();
+      const sa = normNumStr(r.a), sb = normNumStr(r.b);
+      if (!n && !sa && !sb) continue;
+      const a = Number(sa), b = Number(sb);
+      if (sa === '' || sb === '' || !Number.isFinite(a) || !Number.isFinite(b)) {
+        throw new Error(`Dòng ${i + 1} chưa đủ hoặc sai định dạng số: ${n || '(không tên)'} | ${r.a} | ${r.b}`);
+      }
+      out.push({ name: n || `Điểm ${out.length + 1}`, a, b });
+    }
+    if (!out.length) throw new Error('Chưa có dữ liệu để chuyển đổi.');
+    return out;
+  };
+
+  const getSelectedVn = () => (rows.vn || []).filter((_, i) => !rows.sel || rows.sel[i] !== false);
+
+  const renderStats1 = () => {
+    const box = $('stats1');
+    const v = getSelectedVn();
+    if (!v.length) { box.hidden = true; box.innerHTML = ''; return; }
+    const closed = $('oc').checked && v.length > 2;
+    const { perim, area } = calcMetrics(v, closed);
+    box.hidden = false;
+    box.innerHTML =
+      `<div class="stat"><div class="stat-k">Điểm đang chọn</div><div class="stat-v">${v.length} / ${rows.length}</div></div>` +
+      `<div class="stat"><div class="stat-k">Chiều dài ${closed ? 'chu vi' : 'tuyến'}</div><div class="stat-v">${perim.toLocaleString('vi-VN', { maximumFractionDigits: 2 })} m</div></div>` +
+      (closed ? `<div class="stat"><div class="stat-k">Diện tích ước tính</div><div class="stat-v">${area.toLocaleString('vi-VN', { maximumFractionDigits: 2 })} m² <small style="font-weight:500;color:var(--mute)">(${(area / 10000).toFixed(4)} ha)</small></div></div>` : '');
+  };
+
+  const selInfo = () => {
+    const s = rows.sel || [];
+    const k = s.filter(Boolean).length;
+    $('selmsg').textContent = s.length
+      ? `Đang chọn ${k}/${s.length} điểm để xuất DXF / KMZ. Bỏ chọn dòng nào thì điểm đó không được nối và không vào bản vẽ.`
+      : '';
+    renderStats1();
+  };
+
+  const runConvert = () => {
+    const er = $('err');
+    er.textContent = '';
+    $('cpmsg').textContent = '';
+    try {
+      const pts = parseInput();
+      const p = readParams();
+      const l0Deg = parseFloat($('lon0').value);
+      const k0 = parseFloat($('k0').value);
+      if (!Number.isFinite(l0Deg) || !Number.isFinite(k0) || k0 <= 0) {
+        throw new Error('Kinh tuyến trục hoặc hệ số k0 không hợp lệ.');
+      }
+      const l0 = l0Deg * DEG;
+      const vn = [];
+      rows = pts.map((q) => {
+        if (mode === 1) {
+          if (Math.abs(q.a) > 90 || Math.abs(q.b) > 180) {
+            throw new Error(`${q.name}: vĩ độ phải trong ±90 và kinh độ trong ±180.`);
+          }
+          const X = toECEF(q.a * DEG, q.b * DEG);
+          const g = toGeo(wgsToVn(X, p));
+          const r = tmForward(g[0], g[1], l0, k0);
+          vn.push({ name: q.name, N: r.N, E: r.E, lat: q.a, lon: q.b });
+          return [q.name, q.a.toFixed(8), q.b.toFixed(8), r.N.toFixed(3), r.E.toFixed(3)];
+        }
+        const g = tmInverse(q.a, q.b, l0, k0);
+        const w = toGeo(vnToWgs(toECEF(g[0], g[1]), p));
+        const lat = w[0] / DEG, lon = w[1] / DEG;
+        vn.push({ name: q.name, N: q.a, E: q.b, lat, lon });
+        return [q.name, q.a.toFixed(3), q.b.toFixed(3), lat.toFixed(8), lon.toFixed(8)];
+      });
+      rows.vn = vn;
+      const h = mode === 1
+        ? ['Tên', 'Vĩ độ (WGS84)', 'Kinh độ (WGS84)', 'X (VN-2000)', 'Y (VN-2000)']
+        : ['Tên', 'X (VN-2000)', 'Y (VN-2000)', 'Vĩ độ (WGS84)', 'Kinh độ (WGS84)'];
+      rows.sel = rows.map(() => true);
+      rows.header = h;
+      const tb = $('tb');
+      tb.tHead.innerHTML = `<tr><th><input type="checkbox" id="sa" checked aria-label="Chọn tất cả điểm"></th>${h.map((x) => `<th>${x}</th>`).join('')}</tr>`;
+      tb.tBodies[0].innerHTML = rows.map((r, i) =>
+        `<tr><td><input type="checkbox" data-i="${i}" checked aria-label="Chọn điểm ${esc(r[0])}"></td>${r.map((c) => `<td>${esc(c)}</td>`).join('')}</tr>`
+      ).join('');
+      selInfo();
+    } catch (e) {
+      er.textContent = e.message;
+    }
+  };
+
+  const setMode = (m, keep) => {
+    mode = m;
+    $('m1').setAttribute('aria-pressed', m === 1);
+    $('m2').setAttribute('aria-pressed', m === 2);
+    $('inl').textContent = m === 1
+      ? 'Tọa độ WGS84 (vĩ độ, kinh độ — độ thập phân)'
+      : 'Tọa độ VN-2000 (X là hướng Bắc, Y là hướng Đông, mét)';
+    $('inh').textContent = m === 1
+      ? 'Nhập trực tiếp vào bảng hoặc dán từ Excel (Ctrl+V). Nhấn Enter ở dòng cuối để thêm dòng.'
+      : 'Nhập trực tiếp vào bảng hoặc dán từ Excel (Ctrl+V). Theo đúng thứ tự trong bảng thống kê mốc.';
+    if (!keep) setInFromText(SAMPLE[m]);
+    else renderInTable();
+    runConvert();
+  };
+
+  $('m1').addEventListener('click', () => setMode(1));
+  $('m2').addEventListener('click', () => setMode(2));
+  $('go').addEventListener('click', runConvert);
+  $('goDxf').addEventListener('click', () => {
+    runConvert();
+    if (!$('err').textContent) $('dl').click();
+  });
+  $('pickOcrImg').addEventListener('click', () => {
+    $('imp').scrollIntoView({ behavior: 'smooth', block: 'center' });
+    $('imf').click();
+  });
+  $('ex').addEventListener('click', () => { setInFromText(SAMPLE[mode]); runConvert(); });
+  $('oc').addEventListener('change', renderStats1);
+  $('resetPrm').addEventListener('click', () => {
+    for (let i = 0; i < 7; i++) $(`p${i}`).value = DEFAULT_HELMERT[i];
+    $('k0').value = DEFAULT_HELMERT[7];
+    runConvert();
+  });
+
+  $('cp').addEventListener('click', async () => {
+    if (!rows.length) return;
+    const t = [rows.header.join('\t'), ...rows.map((r) => r.join('\t'))].join('\n');
+    const ok = await copyText(t);
+    const m = $('cpmsg');
+    m.className = ok ? 'hint ok' : 'hint';
+    m.textContent = ok ? 'Đã sao chép, có thể dán vào Excel.' : 'Không sao chép được. Hãy chọn bảng và sao chép thủ công.';
+  });
+
+  $('tb').addEventListener('change', (e) => {
+    const t = e.target;
+    const cs = $('tb').tBodies[0].querySelectorAll('input[type="checkbox"]');
+    if (t.id === 'sa') {
+      rows.sel = rows.sel.map(() => t.checked);
+      cs.forEach((c) => { c.checked = t.checked; });
+    } else if (t.dataset && t.dataset.i !== undefined) {
+      rows.sel[Number(t.dataset.i)] = t.checked;
+      $('sa').checked = rows.sel.every(Boolean);
+    }
+    selInfo();
+  });
+
+  const buildDxfPart1 = () => {
+    const v = getSelectedVn();
+    if (!v.length) return null;
+    const sw = $('os').checked;
+    const L = [];
+    const a = (c, x) => { L.push(String(c), String(x)); };
+    const coords = v.map((p) => (sw ? [p.E, p.N] : [p.N, p.E]));
+    const X = minMax(coords.map((q) => q[0]));
+    const Y = minMax(coords.map((q) => q[1]));
+    const sp = Math.max(X[1] - X[0], Y[1] - Y[0]);
+    const th = Math.max(sp * 0.025, 0.3);
+
+    a(0, 'SECTION'); a(2, 'HEADER'); a(9, '$ACADVER'); a(1, 'AC1009'); a(0, 'ENDSEC');
+    a(0, 'SECTION'); a(2, 'TABLES');
+    a(0, 'TABLE'); a(2, 'LTYPE'); a(70, 1); a(0, 'LTYPE'); a(2, 'CONTINUOUS'); a(70, 0); a(3, 'Solid line'); a(72, 65); a(73, 0); a(40, 0); a(0, 'ENDTAB');
+    a(0, 'TABLE'); a(2, 'LAYER'); a(70, 3);
+    [['RANH_GIOI', 1], ['MOC', 3], ['TEN_MOC', 7]].forEach(([name, color]) => {
+      a(0, 'LAYER'); a(2, name); a(70, 0); a(62, color); a(6, 'CONTINUOUS');
+    });
+    a(0, 'ENDTAB'); a(0, 'ENDSEC');
+    a(0, 'SECTION'); a(2, 'ENTITIES');
+    if (coords.length > 1) {
+      a(0, 'POLYLINE'); a(8, 'RANH_GIOI'); a(66, 1); a(70, $('oc').checked && coords.length > 2 ? 1 : 0);
+      coords.forEach((q) => { a(0, 'VERTEX'); a(8, 'RANH_GIOI'); a(10, q[0].toFixed(3)); a(20, q[1].toFixed(3)); a(30, 0); });
+      a(0, 'SEQEND'); a(8, 'RANH_GIOI');
+    }
+    if ($('on').checked) {
+      coords.forEach((q, i) => {
+        a(0, 'POINT'); a(8, 'MOC'); a(10, q[0].toFixed(3)); a(20, q[1].toFixed(3)); a(30, 0);
+        a(0, 'TEXT'); a(8, 'TEN_MOC'); a(10, (q[0] + th * 0.5).toFixed(3)); a(20, (q[1] + th * 0.5).toFixed(3)); a(30, 0); a(40, th.toFixed(3)); a(1, v[i].name);
+      });
+    }
+    a(0, 'ENDSEC'); a(0, 'EOF');
+    return L.join('\n') + '\n';
+  };
+
+  const buildKmlPart1 = () => {
+    const v = getSelectedVn();
+    if (!v.length) return null;
+    const closed = $('oc').checked && v.length > 2;
+    const co = v.map((p) => `${p.lon.toFixed(8)},${p.lat.toFixed(8)},0`);
+    let o = '<?xml version="1.0" encoding="UTF-8"?>\n<kml xmlns="http://www.opengis.net/kml/2.2"><Document><name>Ranh giới dự án</name>\n<Style id="rg"><LineStyle><color>ff0000ff</color><width>3</width></LineStyle><PolyStyle><color>4d0000ff</color></PolyStyle></Style>\n';
+    if (v.length > 1) {
+      o += `<Placemark><name>Ranh giới</name><styleUrl>#rg</styleUrl>${closed
+        ? `<Polygon><tessellate>1</tessellate><outerBoundaryIs><LinearRing><coordinates>${co.concat(co[0]).join(' ')}</coordinates></LinearRing></outerBoundaryIs></Polygon>`
+        : `<LineString><tessellate>1</tessellate><coordinates>${co.join(' ')}</coordinates></LineString>`}</Placemark>\n`;
+    }
+    if ($('on').checked) {
+      v.forEach((p, i) => {
+        o += `<Placemark><name>${esc(p.name)}</name><Point><coordinates>${co[i]}</coordinates></Point></Placemark>\n`;
+      });
+    }
+    return `${o}</Document></kml>\n`;
+  };
+
+  $('dl').addEventListener('click', () => {
+    const m = $('dlmsg'), t = buildDxfPart1();
+    if (!t) { m.textContent = 'Chưa có điểm nào để xuất. Hãy bấm Chuyển đổi trước.'; m.className = 'hint'; return; }
+    saveOutput('RanhGioi_DuAn.dxf', t, m, 'Đã lưu RanhGioi_DuAn.dxf.', 'Không lưu được file. Hãy thử nút Sao chép nội dung DXF.');
+  });
+
+  $('cd').addEventListener('click', async () => {
+    const m = $('dlmsg'), t = buildDxfPart1();
+    if (!t) { m.textContent = 'Chưa có điểm nào để xuất.'; m.className = 'hint'; return; }
+    const ok = await copyText(t);
+    m.className = ok ? 'hint ok' : 'hint';
+    m.textContent = ok ? 'Đã sao chép. Dán vào Notepad và lưu với đuôi .dxf.' : 'Không sao chép được trên trình duyệt này.';
+  });
+
+  $('kz').addEventListener('click', () => {
+    const m = $('dlmsg'), t = buildKmlPart1();
+    if (!t) { m.textContent = 'Chưa có điểm nào để xuất. Hãy bấm Chuyển đổi trước.'; m.className = 'hint'; return; }
+    saveOutput('RanhGioi_DuAn.kmz', zipSingleFile('doc.kml', t), m, 'Đã lưu file KMZ, mở bằng Google Earth.', 'Không lưu được file. Hãy thử nút Sao chép nội dung KML.');
+  });
+
+  $('ck').addEventListener('click', async () => {
+    const m = $('dlmsg'), t = buildKmlPart1();
+    if (!t) { m.textContent = 'Chưa có điểm nào để xuất.'; m.className = 'hint'; return; }
+    const ok = await copyText(t);
+    m.className = ok ? 'hint ok' : 'hint';
+    m.textContent = ok ? 'Đã sao chép. Dán vào Notepad và lưu với đuôi .kml.' : 'Không sao chép được trên trình duyệt này.';
+  });
+
+  // --- Image OCR & reference viewer ---
+  let SM = null, IMAX = 5, ocrFiles = [], tessWorkerPromise = null;
+  if (window.claude && claude.use) {
+    claude.use('sample').then((s) => s && s.limits && s.limits().then((l) => {
+      if (l && l.images) {
+        SM = s;
+        IMAX = l.images.maxCount || 5;
+        if (l.images.mediaTypes && l.images.mediaTypes.length) $('imf').accept = l.images.mediaTypes.join(',');
+      }
+    })).catch(() => {});
+  }
+  const OCR_PROMPT = 'Các ảnh đính kèm là bảng thống kê tọa độ mốc ranh giới (có thể kèm tiêu đề). Hãy đọc chính xác từng dòng điểm theo thứ tự từ trên xuống dưới, ảnh theo thứ tự đính kèm. Chỉ trả về văn bản thuần, mỗi điểm một dòng theo dạng: tên_điểm giá_trị_1 giá_trị_2. Giữ nguyên thứ tự hai cột như trong ảnh (cột X trước, cột Y sau; hoặc vĩ độ trước, kinh độ sau). Dùng dấu chấm thập phân, không dùng dấu phân cách hàng nghìn, tên điểm không có khoảng trắng. Nếu tọa độ là độ-phút-giây thì đổi sang độ thập phân. Không thêm giải thích, không dùng định dạng markdown.';
+  const LINE_RE = /^(\S+[\s,;]+)?-?\d+(\.\d+)?[\s,;]+-?\d+(\.\d+)?$/;
+
+  const loadScript = (src) => new Promise((res, rej) => {
+    if (window.Tesseract) { res(); return; }
+    const s = document.createElement('script');
+    s.src = src;
+    s.onload = () => res();
+    s.onerror = () => rej(new Error('Không tải được thư viện OCR (cần kết nối mạng lần đầu).'));
+    document.head.appendChild(s);
+  });
+
+  const getTessWorker = async (onProgress) => {
+    if (!tessWorkerPromise) {
+      tessWorkerPromise = (async () => {
+        await loadScript('https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js');
+        const w = await window.Tesseract.createWorker('eng', 1, {
+          logger: (m) => {
+            if (m && m.status === 'recognizing text' && onProgress) onProgress(m.progress || 0);
+          }
+        });
+        await w.setParameters({ tessedit_pageseg_mode: '6' });
+        return w;
+      })().catch((e) => { tessWorkerPromise = null; throw e; });
+    }
+    return tessWorkerPromise;
+  };
+
+  const preprocessImageForOcr = (file) => new Promise((res, rej) => {
+    const img = new Image();
+    const url = URL.createObjectURL(file);
+    img.onload = () => {
+      try {
+        const scale = img.width < 1200 ? Math.min(3, 1800 / Math.max(1, img.width)) : 1;
+        const pad = 24;
+        const iw = Math.round(img.width * scale), ih = Math.round(img.height * scale);
+        const w = iw + pad * 2, h = ih + pad * 2;
+        const cv = document.createElement('canvas');
+        cv.width = w; cv.height = h;
+        const ctx = cv.getContext('2d');
+        ctx.fillStyle = '#ffffff';
+        ctx.fillRect(0, 0, w, h);
+        ctx.drawImage(img, pad, pad, iw, ih);
+        URL.revokeObjectURL(url);
+
+        // Compute luminance & Otsu threshold so colored backgrounds (e.g. yellow) become pure white
+        const imData = ctx.getImageData(0, 0, w, h);
+        const d = imData.data;
+        const n = w * h;
+        const gray = new Uint8Array(n);
+        const hist = new Uint32Array(256);
+        for (let i = 0; i < n; i++) {
+          const j = i * 4;
+          const lum = Math.round(0.299 * d[j] + 0.587 * d[j + 1] + 0.114 * d[j + 2]);
+          gray[i] = lum;
+          hist[lum]++;
+        }
+        let sum = 0;
+        for (let t = 0; t < 256; t++) sum += t * hist[t];
+        let sumB = 0, wB = 0, maxVar = -1, thresh = 150;
+        for (let t = 0; t < 256; t++) {
+          wB += hist[t];
+          if (!wB) continue;
+          const wF = n - wB;
+          if (!wF) break;
+          sumB += t * hist[t];
+          const mB = sumB / wB, mF = (sum - sumB) / wF;
+          const v = wB * wF * (mB - mF) * (mB - mF);
+          if (v > maxVar) { maxVar = v; thresh = t; }
+        }
+        thresh = Math.max(150, Math.min(212, thresh + 25));
+
+        const bin = new Uint8Array(n);
+        for (let i = 0; i < n; i++) bin[i] = gray[i] < thresh ? 1 : 0; // 1 = ink/black
+
+        // Remove long horizontal table gridlines
+        const minHRun = Math.max(80, Math.round(iw * 0.25));
+        for (let y = 0; y < h; y++) {
+          let run = 0;
+          const rowOff = y * w;
+          for (let x = 0; x <= w; x++) {
+            if (x < w && bin[rowOff + x]) { run++; }
+            else {
+              if (run >= minHRun) {
+                for (let k = x - run; k < x; k++) {
+                  // Only erase if not part of thicker vertical text stroke above & below
+                  const above = y > 2 && bin[(y - 3) * w + k];
+                  const below = y + 3 < h && bin[(y + 3) * w + k];
+                  if (!above || !below) bin[rowOff + k] = 0;
+                }
+              }
+              run = 0;
+            }
+          }
+        }
+        // Remove long vertical table gridlines
+        const minVRun = Math.max(60, Math.round(ih * 0.25));
+        for (let x = 0; x < w; x++) {
+          let run = 0;
+          for (let y = 0; y <= h; y++) {
+            if (y < h && bin[y * w + x]) { run++; }
+            else {
+              if (run >= minVRun) {
+                for (let k = y - run; k < y; k++) bin[k * w + x] = 0;
+              }
+              run = 0;
+            }
+          }
+        }
+
+        for (let i = 0; i < n; i++) {
+          const v = bin[i] ? 0 : 255;
+          const j = i * 4;
+          d[j] = d[j + 1] = d[j + 2] = v;
+          d[j + 3] = 255;
+        }
+        ctx.putImageData(imData, 0, 0);
+        res(cv);
+      } catch (e) { URL.revokeObjectURL(url); rej(e); }
+    };
+    img.onerror = () => { URL.revokeObjectURL(url); rej(new Error('Không đọc được file ảnh.')); };
+    img.src = url;
+  });
+
+  const cleanNumericToken = (tok) => {
+    let s = String(tok || '').trim().replace(/[°'"]/g, '');
+    if (/\d/.test(s)) s = s.replace(/[Oo]/g, '0').replace(/[lI|]/g, '1');
+    // Strip thousands commas like 1,819,989.46
+    if (/^-?\d{1,3}(,\d{3})+(\.\d+)?$/.test(s)) s = s.replace(/,/g, '');
+    else if (/^-?\d+,\d+$/.test(s)) s = s.replace(',', '.');
+    return s;
+  };
+
+  const extractCoordsFromOcrText = (rawText) => {
+    const out = [];
+    const lines = String(rawText || '').split(/\r?\n/);
+    for (const rawLine of lines) {
+      const cleaned = rawLine
+        .replace(/[|│¦[\]{}()]/g, ' ')
+        .replace(/(\d)\s*\.\s*(\d)/g, '$1.$2')
+        .replace(/(\d)\s*,\s*(\d)/g, '$1,$2')
+        .trim();
+      if (!cleaned) continue;
+      const parts = cleaned.split(/[\s;]+/).filter(Boolean);
+      if (parts.length < 2) continue;
+
+      const nums = [];
+      const labels = [];
+      for (const p of parts) {
+        const cn = cleanNumericToken(p);
+        if (/^-?\d+(\.\d+)?$/.test(cn) && Number.isFinite(Number(cn))) {
+          nums.push({ raw: cn, val: Number(cn), idx: nums.length + labels.length });
+        } else {
+          labels.push({ raw: p, idx: nums.length + labels.length });
+        }
+      }
+      if (nums.length < 2) continue;
+
+      // Prefer two consecutive VN-2000-like coordinates (>= 100000) if present (ignores STT & trailing length/elevation)
+      const vnIdx = nums.findIndex((n, k) => k + 1 < nums.length && Math.abs(n.val) >= 100000 && Math.abs(nums[k + 1].val) >= 100000);
+      const aObj = vnIdx >= 0 ? nums[vnIdx] : nums[nums.length - 2];
+      const bObj = vnIdx >= 0 ? nums[vnIdx + 1] : nums[nums.length - 1];
+      let name = '';
+      if (labels.length > 0 && labels[0].idx < aObj.idx) {
+        const goodLabel = labels.find((l) => /[A-Za-z0-9]/.test(l.raw));
+        if (goodLabel) name = goodLabel.raw;
+      }
+      if (!name && nums.length >= 3 && nums[0].idx < aObj.idx && Number.isInteger(nums[0].val) && nums[0].val >= 1 && nums[0].val <= 999) {
+        name = `M${nums[0].raw}`;
+      }
+      if (!name) name = `Điểm ${out.length + 1}`;
+      out.push({ name, a: aObj.raw, b: bObj.raw });
+    }
+    return out;
+  };
+
+  const applyExtractedRows = (extracted, dl) => {
+    const m = $('immsg');
+    if (!extracted.length) {
+      m.className = 'hint';
+      m.textContent = 'Không tìm thấy tọa độ trong ảnh. Hãy thử ảnh rõ hơn, chụp thẳng hoặc cắt sát phần bảng.';
+      return;
+    }
+    inRows = extracted;
+    const firstA = Number(extracted[0].a), firstB = Number(extracted[0].b);
+    const detectedMode = (Math.abs(firstA) <= 90 && Math.abs(firstB) <= 180) ? 1 : 2;
+    setMode(detectedMode, true);
+    m.className = 'hint ok';
+    m.textContent = `Đã trích xuất ${extracted.length} điểm và điền vào bảng nhập ở trên. Hãy đối chiếu với ảnh gốc trước khi xuất.`;
+    $('inTb').scrollIntoView({ behavior: 'smooth', block: 'center' });
+    if (dl) $('dl').click();
+  };
+
+  const readImgs = async (dl) => {
+    const f = ocrFiles.length ? ocrFiles : Array.from($('imf').files || []);
+    const m = $('immsg'), b1 = $('rd'), b2 = $('rdx');
+    if (!f.length) { m.className = 'hint'; m.textContent = 'Hãy chọn, kéo thả hoặc dán (Ctrl+V) ít nhất một ảnh.'; return; }
+    if (f.length > IMAX) { m.className = 'hint'; m.textContent = `Mỗi lần đọc tối đa ${IMAX} ảnh.`; return; }
+
+    b1.disabled = b2.disabled = true;
+    m.className = 'hint';
+    $('ocrRawWrap').hidden = true;
+
+    if (SM) {
+      m.textContent = 'Đang đọc ảnh bằng Claude…';
+      try {
+        const r = await SM(OCR_PROMPT, { images: f, cache: false });
+        const raw = String(r.text || '').replace(/```[a-z]*/g, '');
+        $('ocrRaw').textContent = raw.trim();
+        $('ocrRawWrap').hidden = !raw.trim();
+        const ls = raw.split(/\r?\n/).map((s) => s.trim()).filter((s) => LINE_RE.test(s));
+        const extracted = ls.map((s, i) => {
+          const t = s.split(/[\s,;]+/);
+          const a = t[t.length - 2], c = t[t.length - 1];
+          const name = t.length > 2 ? t[0] : `Điểm ${i + 1}`;
+          return { name, a, b: c };
+        });
+        applyExtractedRows(extracted, dl);
+      } catch (e) {
+        const code = e && e.code;
+        m.textContent = code === 'not_granted' ? 'Bạn chưa cho phép dùng Claude để đọc ảnh.'
+          : code === 'rate_limited' ? 'Yêu cầu quá nhanh, hãy thử lại sau ít phút.'
+          : code === 'image_rejected' ? 'Ảnh không đọc được (cần JPEG, PNG, WebP hoặc GIF dưới 20 MB).'
+          : 'Không đọc được ảnh. Hãy thử lại hoặc nhập tay.';
+      } finally {
+        b1.disabled = b2.disabled = false;
+      }
+      return;
+    }
+
+    try {
+      m.textContent = 'Đang khởi tạo bộ nhận dạng OCR…';
+      let currentIdx = 0;
+      const worker = await getTessWorker((prog) => {
+        m.textContent = `Đang trích xuất tọa độ (ảnh ${currentIdx + 1}/${f.length})… ${Math.round(prog * 100)}%`;
+      });
+      let allText = '';
+      for (let i = 0; i < f.length; i++) {
+        currentIdx = i;
+        m.textContent = `Đang xử lý ảnh ${i + 1}/${f.length}…`;
+        const canvas = await preprocessImageForOcr(f[i]);
+        await worker.setParameters({ tessedit_pageseg_mode: '6' });
+        let { data } = await worker.recognize(canvas);
+        let txt = data && data.text ? data.text : '';
+        if (!extractCoordsFromOcrText(txt).length) {
+          await worker.setParameters({ tessedit_pageseg_mode: '11' });
+          const r2 = await worker.recognize(canvas);
+          if (r2 && r2.data && extractCoordsFromOcrText(r2.data.text || '').length) txt = r2.data.text;
+        }
+        allText += txt + '\n';
+      }
+      $('ocrRaw').textContent = allText.trim();
+      $('ocrRawWrap').hidden = !allText.trim();
+      const extracted = extractCoordsFromOcrText(allText);
+      applyExtractedRows(extracted, dl);
+    } catch (e) {
+      m.className = 'hint';
+      m.textContent = e && e.message ? e.message : 'Không trích xuất được tọa độ từ ảnh. Hãy thử ảnh rõ hơn hoặc dán từ Excel.';
+    } finally {
+      b1.disabled = b2.disabled = false;
+    }
+  };
+
+  $('rd').addEventListener('click', () => readImgs(false));
+  $('rdx').addEventListener('click', () => readImgs(true));
+
+  const handleImageFiles = (files) => {
+    ocrFiles = Array.from(files || []);
+    const nFiles = ocrFiles.length, thumbs = $('thumbs');
+    thumbs.innerHTML = '';
+    $('big').hidden = true;
+    $('imName').textContent = nFiles ? (nFiles === 1 ? ocrFiles[0].name : `${nFiles} ảnh đã chọn`) : '';
+    $('immsg').className = 'hint';
+    $('immsg').textContent = nFiles ? `Đã chọn ${nFiles} ảnh. Bấm vào ảnh nhỏ để phóng to đối chiếu.` : '';
+    ocrFiles.forEach((file) => {
+      const im = document.createElement('img');
+      let url = '';
+      const reader = new FileReader();
+      im.alt = file.name;
+      im.title = file.name;
+      thumbs.appendChild(im);
+      im.addEventListener('click', () => {
+        const b = $('big');
+        if (!b.hidden && b.src === url) b.hidden = true;
+        else { b.src = url; b.hidden = false; }
+      });
+      reader.onload = () => { url = reader.result; im.src = url; };
+      reader.readAsDataURL(file);
+    });
+    if (nFiles && $('autoOcr').checked) readImgs(false);
+  };
+
+  bindDropzone($('imDrop'), $('imf'), $('imName'), (files) => files.length === 1 ? files[0].name : `${files.length} ảnh đã chọn`);
+  $('imf').addEventListener('change', function () { handleImageFiles(this.files); });
+
+  document.addEventListener('paste', (e) => {
+    if ($('part1').hidden) return;
+    const items = (e.clipboardData || window.clipboardData)?.items;
+    if (!items) return;
+    const imgs = [];
+    for (const it of items) {
+      if (it.type && it.type.startsWith('image/')) {
+        const file = it.getAsFile();
+        if (file) imgs.push(new File([file], `anh-dan-${imgs.length + 1}.png`, { type: file.type }));
+      }
+    }
+    if (imgs.length) {
+      e.preventDefault();
+      handleImageFiles(imgs);
+    }
+  });
+
+  // --- Part 2: CAD (DXF) <-> KMZ / KML ---
+  let DM = 1;
+  let DOUT = null;
+  let DW = [];
+  let isSampleRun = false;
+
+  const setTab = (num) => {
+    $('part1').hidden = num !== 1;
+    $('part2').hidden = num !== 2;
+    $('t1').setAttribute('aria-pressed', num === 1);
+    $('t2').setAttribute('aria-pressed', num === 2);
+  };
+  $('t1').addEventListener('click', () => setTab(1));
+  $('t2').addEventListener('click', () => setTab(2));
+
+  const setDxfMode = (m) => {
+    DM = m;
+    $('d1').setAttribute('aria-pressed', m === 1);
+    $('d2').setAttribute('aria-pressed', m === 2);
+    $('df').accept = m === 1 ? '.dxf,.dgn' : '.kml,.kmz';
+    $('derr').textContent = '';
+  };
+  $('d1').addEventListener('click', () => setDxfMode(1));
+  $('d2').addEventListener('click', () => setDxfMode(2));
+
+  bindDropzone($('dfDrop'), $('df'), $('dfName'), (files) => `${files[0].name} (${(files[0].size / 1024).toFixed(1)} KB)`);
+
+  const getCadCtx = () => ({
+    p: readParams(),
+    l0: parseFloat($('lon0').value) * DEG,
+    k0: parseFloat($('k0').value),
+    sw: $('dsw').checked,
+    wgs: $('dcrs').value === 'wgs'
+  });
+
+  const cadToWgs = (x, y, c) => {
+    if (c.wgs) return [y, x];
+    const g = tmInverse(c.sw ? y : x, c.sw ? x : y, c.l0, c.k0);
+    const w = toGeo(vnToWgs(toECEF(g[0], g[1]), c.p));
+    return [w[0] / DEG, w[1] / DEG];
+  };
+
+  const wgsToCad = (lat, lon, c) => {
+    if (c.wgs) return [lon, lat];
+    const g = toGeo(wgsToVn(toECEF(lat * DEG, lon * DEG), c.p));
+    const r = tmForward(g[0], g[1], c.l0, c.k0);
+    return c.sw ? [r.E, r.N] : [r.N, r.E];
+  };
+
+  const buildArcPts = (cx, cy, r, a, b) => {
+    if (b <= a) b += 360;
+    const steps = Math.max(8, Math.ceil((b - a) / 10));
+    const q = [];
+    for (let i = 0; i <= steps; i++) {
+      const t = (a + ((b - a) * i) / steps) * DEG;
+      q.push([cx + r * Math.cos(t), cy + r * Math.sin(t)]);
+    }
+    return q;
+  };
+
+  const cleanDxfText = (s) => String(s || '').replace(/\\P/g, ' ').replace(/\\[A-Za-z][^;]*;/g, '').replace(/[{}]/g, '');
+
+  const aciToHex = (aci) => {
+    const n = Math.abs(parseInt(aci, 10));
+    if (!n || n >= 256) return '';
+    const base = {
+      1: '#ff0000', 2: '#ffff00', 3: '#00ff00', 4: '#00ffff',
+      5: '#0000ff', 6: '#ff00ff', 7: '#ffffff', 8: '#808080', 9: '#c0c0c0'
+    };
+    if (base[n]) return base[n];
+    if (n >= 250) {
+      const g = [51, 85, 119, 153, 187, 255][n - 250];
+      return '#' + [g, g, g].map((x) => x.toString(16).padStart(2, '0')).join('');
+    }
+    const hueIdx = Math.floor((n - 10) / 10); // 0..23
+    const sub = (n - 10) % 10; // 0..9
+    const h = (hueIdx * 15) % 360;
+    const s = sub % 2 === 0 ? 1 : 0.5;
+    const v = [1, 1, 0.8, 0.8, 0.6, 0.6, 0.45, 0.45, 0.3, 0.3][sub];
+    const c = v * s, x = c * (1 - Math.abs(((h / 60) % 2) - 1)), m = v - c;
+    let r = 0, g = 0, b = 0;
+    if (h < 60) { r = c; g = x; }
+    else if (h < 120) { r = x; g = c; }
+    else if (h < 180) { g = c; b = x; }
+    else if (h < 240) { g = x; b = c; }
+    else if (h < 300) { r = x; b = c; }
+    else { r = c; b = x; }
+    return '#' + [r + m, g + m, b + m].map((k) => Math.round(k * 255).toString(16).padStart(2, '0')).join('');
+  };
+
+  const trueColorToHex = (tc) => {
+    const n = parseInt(tc, 10);
+    if (!Number.isFinite(n) || n < 0) return '';
+    return '#' + (n & 0xffffff).toString(16).padStart(6, '0');
+  };
+
+  const hexToKmlColor = (hex, alpha = 'ff') => {
+    const h = /^#[0-9a-fA-F]{6}$/.test(hex || '') ? hex.slice(1) : 'ff0000';
+    return `${alpha}${h.slice(4, 6)}${h.slice(2, 4)}${h.slice(0, 2)}`.toLowerCase();
+  };
+
+  const parseDxf = (text) => {
+    if (text.startsWith('AutoCAD Binary DXF')) {
+      throw new Error('DXF nhị phân chưa hỗ trợ. Hãy lưu lại ở dạng DXF văn bản (ASCII).');
+    }
+    const lines = text.split(/\r?\n/);
+    const rawEntities = [];
+    const layerColors = {};
+    let cur = null, sec = '', activePl = null, inLayerTab = false;
+    const flush = () => {
+      if (!cur) return;
+      if (cur.t === 'LAYER') {
+        if (cur.n) layerColors[cur.n] = trueColorToHex(cur.tc) || aciToHex(cur.aci) || '';
+      } else if (cur.t === 'POLYLINE') { cur.p = []; activePl = cur; rawEntities.push(cur); }
+      else if (cur.t === 'VERTEX') { if (activePl && cur.p[0]) activePl.p.push(cur.p[0]); }
+      else if (cur.t === 'SEQEND') activePl = null;
+      else rawEntities.push(cur);
+      cur = null;
+    };
+    for (let i = 0; i + 1 < lines.length; i += 2) {
+      const g = parseInt(lines[i], 10);
+      const v = lines[i + 1].trim();
+      if (g === 0) {
+        flush();
+        if (v === 'SECTION') cur = { t: 'SECTION' };
+        else if (v === 'ENDSEC') { sec = ''; inLayerTab = false; }
+        else if (sec === 'TABLES' && v === 'TABLE') cur = { t: 'TABLE' };
+        else if (sec === 'TABLES' && v === 'ENDTAB') inLayerTab = false;
+        else if (sec === 'TABLES' && inLayerTab && v === 'LAYER') cur = { t: 'LAYER' };
+        else if (sec === 'ENTITIES') cur = { t: v, p: [], l: '0' };
+        continue;
+      }
+      if (!cur) continue;
+      if (cur.t === 'SECTION') { if (g === 2) { sec = v; cur = null; } continue; }
+      if (cur.t === 'TABLE') { if (g === 2) { inLayerTab = (v === 'LAYER'); cur = null; } continue; }
+      if (cur.t === 'LAYER') {
+        if (g === 2) cur.n = v;
+        else if (g === 62) cur.aci = parseInt(v, 10);
+        else if (g === 420) cur.tc = parseInt(v, 10);
+        continue;
+      }
+      if (g === 8) cur.l = v;
+      else if (g === 62) cur.aci = parseInt(v, 10);
+      else if (g === 420) cur.tc = parseInt(v, 10);
+      else if (g === 10) cur.p.push([parseFloat(v), 0]);
+      else if (g === 20 && cur.p.length) cur.p[cur.p.length - 1][1] = parseFloat(v);
+      else if (g === 11) cur.q = [parseFloat(v), 0];
+      else if (g === 21 && cur.q) cur.q[1] = parseFloat(v);
+      else if (g === 40 && cur.r === undefined) cur.r = parseFloat(v);
+      else if (g === 50) cur.a = parseFloat(v);
+      else if (g === 51) cur.b = parseFloat(v);
+      else if (g === 70) cur.f = parseInt(v, 10);
+      else if (g === 1) cur.s = v;
+      else if (g === 2) cur.n = v;
+    }
+    flush();
+
+    const features = [];
+    let skipped = 0;
+    rawEntities.forEach((e) => {
+      const p = e.p.filter((pt) => Number.isFinite(pt[0]) && Number.isFinite(pt[1]));
+      const col = trueColorToHex(e.tc) || aciToHex(e.aci) || layerColors[e.l] || '#ff0000';
+      if (e.t === 'POINT' || e.t === 'INSERT') {
+        if (p[0]) features.push({ t: 'pt', l: e.l, col, p: [p[0]], s: e.t === 'INSERT' ? e.n : '' });
+      } else if (e.t === 'TEXT' || e.t === 'MTEXT') {
+        if (p[0]) features.push({ t: 'tx', l: e.l, col, p: [p[0]], s: cleanDxfText(e.s) });
+      } else if (e.t === 'LINE') {
+        if (p[0] && e.q) features.push({ t: 'ln', l: e.l, col, p: [p[0], e.q] });
+      } else if (e.t === 'LWPOLYLINE' || e.t === 'POLYLINE') {
+        if (p.length > 1) {
+          const closed = (e.f & 1) && p.length > 2;
+          features.push({ t: closed ? 'pg' : 'ln', l: e.l, col, p });
+        }
+      } else if (e.t === 'CIRCLE') {
+        if (p[0] && e.r > 0) {
+          const q = buildArcPts(p[0][0], p[0][1], e.r, 0, 360);
+          q.pop();
+          features.push({ t: 'pg', l: e.l, col, p: q });
+        }
+      } else if (e.t === 'ARC') {
+        if (p[0] && e.r > 0) features.push({ t: 'ln', l: e.l, col, p: buildArcPts(p[0][0], p[0][1], e.r, e.a || 0, e.b === undefined ? 360 : e.b) });
+      } else {
+        skipped++;
+      }
+    });
+    return { f: features, sk: skipped };
+  };
+
+  const kmlFromFeatures = (F, c) => {
+    const byLayer = {};
+    const styles = {};
+    F.forEach((f) => {
+      (byLayer[f.l] = byLayer[f.l] || []).push(f);
+      const hex = /^#[0-9a-fA-F]{6}$/.test(f.col || '') ? f.col.toLowerCase() : '#ff0000';
+      styles[hex] = 1;
+    });
+    const co = (q) => { const w = cadToWgs(q[0], q[1], c); return `${w[1].toFixed(8)},${w[0].toFixed(8)},0`; };
+    let o = '<?xml version="1.0" encoding="UTF-8"?>\n<kml xmlns="http://www.opengis.net/kml/2.2"><Document><name>Bản vẽ chuyển đổi</name>\n';
+    Object.keys(styles).forEach((hex) => {
+      const id = 'c_' + hex.slice(1);
+      o += `<Style id="${id}"><LineStyle><color>${hexToKmlColor(hex, 'ff')}</color><width>2</width></LineStyle><PolyStyle><color>${hexToKmlColor(hex, '4d')}</color></PolyStyle><IconStyle><color>${hexToKmlColor(hex, 'ff')}</color><scale>0.75</scale></IconStyle><LabelStyle><color>${hexToKmlColor(hex, 'ff')}</color><scale>0.85</scale></LabelStyle></Style>\n`;
+    });
+    Object.keys(byLayer).forEach((layer) => {
+      o += `<Folder><name>${esc(layer)}</name>\n`;
+      byLayer[layer].forEach((f) => {
+        const cs = f.p.map(co);
+        const sid = '#c_' + ((/^#[0-9a-fA-F]{6}$/.test(f.col || '') ? f.col.toLowerCase() : '#ff0000').slice(1));
+        if (f.t === 'pt' || f.t === 'tx') o += `<Placemark><name>${esc(f.s)}</name><styleUrl>${sid}</styleUrl><Point><coordinates>${cs[0]}</coordinates></Point></Placemark>\n`;
+        else if (f.t === 'pg') o += `<Placemark><styleUrl>${sid}</styleUrl><Polygon><tessellate>1</tessellate><outerBoundaryIs><LinearRing><coordinates>${cs.concat(cs[0]).join(' ')}</coordinates></LinearRing></outerBoundaryIs></Polygon></Placemark>\n`;
+        else o += `<Placemark><styleUrl>${sid}</styleUrl><LineString><tessellate>1</tessellate><coordinates>${cs.join(' ')}</coordinates></LineString></Placemark>\n`;
+      });
+      o += '</Folder>\n';
+    });
+    return `${o}</Document></kml>\n`;
+  };
+
+  const xmlChildText = (node, tag) => {
+    const t = tag.toLowerCase();
+    for (let c = node.firstChild; c; c = c.nextSibling) {
+      if ((c.nodeName || '').toLowerCase() === t) return c.textContent.trim();
+    }
+    return '';
+  };
+
+  const parseCoordsTag = (el) => {
+    const coordEl = el.getElementsByTagName('coordinates')[0];
+    if (!coordEl) return [];
+    return coordEl.textContent.trim().split(/\s+/).map((s) => {
+      const a = s.split(',').map(Number);
+      return [a[0], a[1]];
+    }).filter((a) => Number.isFinite(a[0]) && Number.isFinite(a[1]));
+  };
+
+  const parseKml = (text) => {
+    const cleaned = String(text || '')
+      .replace(/^\uFEFF/, '')
+      .replace(/[\x00-\x08\x0B\x0C\x0E-\x1F]/g, '')
+      .trimStart()
+      .replace(/&(?!amp;|lt;|gt;|quot;|apos;|#\d+;|#x[0-9a-fA-F]+;)/g, '&amp;');
+    let doc = new DOMParser().parseFromString(cleaned, 'text/xml');
+    if (doc.getElementsByTagName('parsererror').length) {
+      // Fallback to forgiving HTML parser for KMLs with undeclared namespaces or unescaped HTML
+      doc = new DOMParser().parseFromString(cleaned.replace(/<\?xml[^>]*\?>/i, ''), 'text/html');
+    }
+    if (!doc || (!doc.getElementsByTagName('Placemark').length && !doc.getElementsByTagName('placemark').length)) {
+      throw new Error('File KML không đọc được hoặc không có đối tượng Placemark nào.');
+    }
+    const F = [];
+    Array.from(doc.getElementsByTagName('Placemark')).forEach((m) => {
+      const nm = xmlChildText(m, 'name');
+      const pr = m.parentNode;
+      const ly = (pr && (pr.nodeName || '').toLowerCase() === 'folder' && xmlChildText(pr, 'name')) || 'KMZ';
+      Array.from(m.getElementsByTagName('Point')).forEach((g) => { const q = parseCoordsTag(g); if (q[0]) F.push({ t: 'pt', l: ly, p: [q[0]], s: nm }); });
+      Array.from(m.getElementsByTagName('LineString')).forEach((g) => { const q = parseCoordsTag(g); if (q.length > 1) F.push({ t: 'ln', l: ly, p: q }); });
+      Array.from(m.getElementsByTagName('Polygon')).forEach((g) => {
+        const q = parseCoordsTag(g);
+        if (q.length > 3) {
+          if (q[0][0] === q[q.length - 1][0] && q[0][1] === q[q.length - 1][1]) q.pop();
+          F.push({ t: 'pg', l: ly, p: q });
+        }
+      });
+    });
+    return F;
+  };
+
+  const unzipKml = async (buf) => {
+    const v = new DataView(buf), u = new Uint8Array(buf);
+    let i = u.length - 22;
+    while (i >= 0 && v.getUint32(i, true) !== 0x06054b50) i--;
+    if (i < 0) throw new Error('File KMZ không hợp lệ.');
+    const total = v.getUint16(i + 10, true);
+    let o = v.getUint32(i + 16, true);
+    let entry = null;
+    for (let k = 0; k < total; k++) {
+      const nl = v.getUint16(o + 28, true), el = v.getUint16(o + 30, true), cl = v.getUint16(o + 32, true);
+      const nm = new TextDecoder().decode(u.subarray(o + 46, o + 46 + nl));
+      if (/\.kml$/i.test(nm) && (!entry || /(^|\/)doc\.kml$/i.test(nm))) {
+        entry = { m: v.getUint16(o + 10, true), cs: v.getUint32(o + 20, true), lo: v.getUint32(o + 42, true) };
+      }
+      o += 46 + nl + el + cl;
+    }
+    if (!entry) throw new Error('Không thấy file .kml trong KMZ.');
+    const ds = entry.lo + 30 + v.getUint16(entry.lo + 26, true) + v.getUint16(entry.lo + 28, true);
+    const raw = u.subarray(ds, ds + entry.cs);
+    if (entry.m === 0) return new TextDecoder().decode(raw);
+    if (entry.m !== 8) throw new Error('KMZ dùng kiểu nén chưa hỗ trợ.');
+    if (typeof DecompressionStream === 'undefined') throw new Error('Trình duyệt không hỗ trợ giải nén KMZ (DecompressionStream).');
+    return new Response(new Blob([raw]).stream().pipeThrough(new DecompressionStream('deflate-raw'))).text();
+  };
+
+  const dxfFromFeatures = (F, degMode) => {
+    const L = [], ly = {}, xs = [], ys = [], fx = degMode ? 8 : 3;
+    const a = (c, x) => { L.push(String(c), String(x)); };
+    const normLayer = (s) => String(s || '0').toUpperCase().replace(/[^A-Z0-9_$-]/g, '_').slice(0, 31) || '0';
+    F.forEach((f) => { ly[normLayer(f.l)] = 1; f.p.forEach((q) => { xs.push(q[0]); ys.push(q[1]); }); });
+    const X = minMax(xs), Y = minMax(ys);
+    const sp = Math.max(X[1] - X[0], Y[1] - Y[0]);
+    const th = sp > 0 ? sp * 0.01 : (degMode ? 1e-5 : 0.3);
+    const ns = Object.keys(ly);
+
+    a(0, 'SECTION'); a(2, 'HEADER'); a(9, '$ACADVER'); a(1, 'AC1009'); a(0, 'ENDSEC');
+    a(0, 'SECTION'); a(2, 'TABLES');
+    a(0, 'TABLE'); a(2, 'LTYPE'); a(70, 1); a(0, 'LTYPE'); a(2, 'CONTINUOUS'); a(70, 0); a(3, 'Solid line'); a(72, 65); a(73, 0); a(40, 0); a(0, 'ENDTAB');
+    a(0, 'TABLE'); a(2, 'LAYER'); a(70, ns.length);
+    ns.forEach((name) => { a(0, 'LAYER'); a(2, name); a(70, 0); a(62, 7); a(6, 'CONTINUOUS'); });
+    a(0, 'ENDTAB'); a(0, 'ENDSEC');
+    a(0, 'SECTION'); a(2, 'ENTITIES');
+    const writeText = (l, q, s) => {
+      a(0, 'TEXT'); a(8, l); a(10, (q[0] + th * 0.5).toFixed(fx)); a(20, (q[1] + th * 0.5).toFixed(fx)); a(30, 0); a(40, th.toFixed(fx + 2)); a(1, s);
+    };
+    F.forEach((f) => {
+      const l = normLayer(f.l);
+      if (f.t === 'pt') {
+        a(0, 'POINT'); a(8, l); a(10, f.p[0][0].toFixed(fx)); a(20, f.p[0][1].toFixed(fx)); a(30, 0);
+        if (f.s) writeText(l, f.p[0], f.s);
+      } else if (f.t === 'tx') {
+        writeText(l, f.p[0], f.s);
+      } else {
+        a(0, 'POLYLINE'); a(8, l); a(66, 1); a(70, f.t === 'pg' ? 1 : 0);
+        f.p.forEach((q) => { a(0, 'VERTEX'); a(8, l); a(10, q[0].toFixed(fx)); a(20, q[1].toFixed(fx)); a(30, 0); });
+        a(0, 'SEQEND'); a(8, l);
+      }
+    });
+    a(0, 'ENDSEC'); a(0, 'EOF');
+    return `${L.join('\n')}\n`;
+  };
+
+  const drawSvgPreview = (F) => {
+    const q = F.slice(0, 6000), xs = [], ys = [];
+    q.forEach((f) => f.p.forEach((p) => { xs.push(p[0]); ys.push(p[1]); }));
+    if (!xs.length) { $('dsvg').innerHTML = ''; return; }
+    const X = minMax(xs), Y = minMax(ys);
+    const s = Math.min(560 / Math.max(X[1] - X[0], 1e-9), 360 / Math.max(Y[1] - Y[0], 1e-9));
+    const pt = (p) => `${(20 + (p[0] - X[0]) * s).toFixed(1)},${(380 - (p[1] - Y[0]) * s).toFixed(1)}`;
+    $('dsvg').innerHTML = q.map((f) => {
+      const d = f.p.map(pt), c = d[0].split(',');
+      const stroke = f.col ? (f.col.toLowerCase() === '#ffffff' ? 'var(--ink)' : f.col) : 'var(--acc)';
+      if (f.t === 'pg') return `<polygon points="${d.join(' ')}" fill="${stroke}" fill-opacity=".16" stroke="${stroke}" stroke-width="1.5"/>`;
+      if (f.t === 'ln') return `<polyline points="${d.join(' ')}" fill="none" stroke="${stroke}" stroke-width="1.5"/>`;
+      if (f.t === 'pt') return `<circle cx="${c[0]}" cy="${c[1]}" r="3" fill="${f.col ? stroke : 'var(--warn)'}"/>`;
+      return `<text x="${c[0]}" y="${c[1]}" style="fill:${stroke}">${esc(f.s)}</text>`;
+    }).join('');
+  };
+
+  const sampleFeatures = () => {
+    const q = [
+      [555635.75, 1819989.46], [555613.83, 1819987.02], [555614.64, 1819967.42],
+      [555613.09, 1819967.39], [555613.12, 1819963.75], [555613.22, 1819962.76],
+      [555614.29, 1819962.81], [555615.78, 1819960.58], [555625.94, 1819960.99],
+      [555638.11, 1819962.21], [555635.89, 1819988.14]
+    ];
+    return [{ t: 'pg', l: 'RANH_GIOI', p: q }, ...q.map((p, i) => ({ t: 'pt', l: 'MOC', p: [p], s: `M${i + 1}` }))];
+  };
+
+  $('dex').addEventListener('click', () => {
+    sel.value = hueIdx;
+    syncLon(sel);
+    $('dcrs').value = 'vn';
+    $('dsw').checked = true;
+    isSampleRun = true;
+    $('dgo').click();
+    isSampleRun = false;
+  });
+
+  $('dgo').addEventListener('click', async () => {
+    $('derr').textContent = '';
+    $('dmsg').textContent = '';
+    DOUT = null;
+    $('dsv').disabled = true;
+    try {
+      const f = isSampleRun ? { name: DM === 1 ? 'mau.dxf' : 'mau.kml' } : $('df').files[0];
+      if (!f) throw new Error('Hãy chọn file bản vẽ.');
+      const nm = f.name.toLowerCase();
+      const c = getCadCtx();
+      if (!c.wgs && (!Number.isFinite(c.l0) || !Number.isFinite(c.k0) || c.k0 <= 0)) {
+        throw new Error('Kinh tuyến trục hoặc hệ số k0 không hợp lệ.');
+      }
+      let F, cnt, K;
+      if (DM === 1) {
+        if (/\.dgn$/.test(nm)) {
+          throw new Error('Chưa đọc trực tiếp được DGN: DGN v8 là định dạng của Bentley cần thư viện ODA/Teigha, còn trình duyệt không có. Cách làm: mở DGN trong MicroStation rồi Lưu thành DXF (File > Save As), hoặc với DGN v7 dùng GDAL: ogr2ogr -f DXF ban_ve.dxf ban_ve.dgn. Sau đó chọn file DXF ở đây.');
+        }
+        if (!/\.dxf$/.test(nm)) throw new Error('Chỉ nhận file .dxf hoặc .dgn.');
+        const r = parseDxf(isSampleRun ? dxfFromFeatures(sampleFeatures(), false) : await f.text());
+        F = r.f;
+        if (!F.length) throw new Error('Không có đối tượng nào đọc được trong DXF.');
+        DOUT = { k: 'kmz', t: kmlFromFeatures(F, c) };
+        cnt = `Bỏ qua ${r.sk} đối tượng loại khác. `;
+      } else {
+        if (!isSampleRun && !/\.(kml|kmz)$/.test(nm)) throw new Error('Chỉ nhận file .kml hoặc .kmz.');
+        const tx = /\.kmz$/.test(nm)
+          ? await unzipKml(await f.arrayBuffer())
+          : (isSampleRun ? kmlFromFeatures(sampleFeatures(), c) : await f.text());
+        K = parseKml(tx);
+        if (!K.length) throw new Error('Không có đối tượng nào trong file KML/KMZ.');
+        F = K.map((k) => ({ t: k.t, l: k.l, s: k.s, p: k.p.map((q) => wgsToCad(q[1], q[0], c)) }));
+        DOUT = { k: 'dxf', t: dxfFromFeatures(F, c.wgs) };
+        cnt = 'Muốn có DGN: mở DXF trong MicroStation rồi Save As DGN. ';
+      }
+
+      DW = DM === 1
+        ? F.map((feat) => ({ t: feat.t, s: feat.s, p: feat.p.map((q) => { const w = cadToWgs(q[0], q[1], c); return [w[1], w[0]]; }) }))
+        : K;
+
+      if (DM === 2) {
+        DW = F.map((feat) => ({ t: feat.t, s: feat.s, p: feat.p.map((q) => { const w = cadToWgs(q[0], q[1], c); return [w[1], w[0]]; }) }));
+      }
+
+      drawSvgPreview(F);
+      const count = { pt: 0, ln: 0, pg: 0, tx: 0 };
+      F.forEach((x) => { count[x.t]++; });
+      const badges = $('dbadges');
+      badges.hidden = false;
+      badges.innerHTML =
+        `<span class="badge">Tổng: ${F.length}</span>` +
+        `<span class="badge">Điểm: ${count.pt}</span>` +
+        `<span class="badge">Đường: ${count.ln}</span>` +
+        `<span class="badge">Vùng: ${count.pg}</span>` +
+        `<span class="badge">Chữ: ${count.tx}</span>`;
+      $('dinfo').textContent = `Đã đọc ${F.length} đối tượng. ${cnt}Hãy xem hình để kiểm tra rồi tải kết quả.`;
+      $('dsv').disabled = false;
+    } catch (e) {
+      $('derr').textContent = e.message;
+    }
+  });
+
+  $('dsv').addEventListener('click', () => {
+    if (!DOUT) return;
+    const m = $('dmsg'), isKmz = DOUT.k === 'kmz';
+    saveOutput(
+      isKmz ? 'BanVe_ChuyenDoi.kmz' : 'BanVe_ChuyenDoi.dxf',
+      isKmz ? zipSingleFile('doc.kml', DOUT.t) : DOUT.t,
+      m,
+      isKmz ? 'Đã lưu file KMZ, mở bằng Google Earth.' : 'Đã lưu BanVe_ChuyenDoi.dxf.',
+      'Không lưu được file.'
+    );
+  });
+
+  // --- Satellite Map Overlay (Esri World Imagery) ---
+  const renderSatelliteMap = (el, msg, F) => {
+    const pts = [];
+    F.forEach((f) => f.p.forEach((q) => pts.push(q)));
+    if (!pts.length) { msg.textContent = 'Chưa có điểm để hiển thị. Hãy chuyển đổi trước.'; return; }
+    msg.textContent = '';
+    el.hidden = false;
+    el.innerHTML =
+      '<div class="tl"></div><svg class="sv"></svg>' +
+      '<div class="mapb">' +
+      '<button type="button" class="zi" aria-label="Phóng to bản đồ">+</button>' +
+      '<button type="button" class="zo" aria-label="Thu nhỏ bản đồ">−</button>' +
+      '<button type="button" class="zf" aria-label="Căn giữa lại bản đồ">⌖</button>' +
+      '</div><span class="attr">Ảnh: Esri, Maxar, Earthstar Geographics</span>';
+    const tl = el.querySelector('.tl'), sv = el.querySelector('.sv');
+    const W = el.clientWidth || 600, H = el.clientHeight || 420;
+    let errCount = 0;
+    const px = (lon, z) => ((lon + 180) / 360) * Math.pow(2, z) * 256;
+    const py = (lat, z) => {
+      const clamped = Math.max(-85.0511, Math.min(85.0511, lat));
+      const s = Math.sin(clamped * DEG);
+      return (0.5 - Math.log((1 + s) / (1 - s)) / (4 * Math.PI)) * Math.pow(2, z) * 256;
+    };
+    const lo = minMax(pts.map((q) => q[0]));
+    const la = minMax(pts.map((q) => q[1]));
+    const fitView = () => {
+      let z = 19;
+      for (; z > 2; z--) {
+        if (px(lo[1], z) - px(lo[0], z) < W - 80 && py(la[0], z) - py(la[1], z) < H - 80) break;
+      }
+      return { z, cx: (px(lo[0], z) + px(lo[1], z)) / 2, cy: (py(la[0], z) + py(la[1], z)) / 2 };
+    };
+    let S = fitView();
+
+    const render = () => {
+      const z = S.z, num = Math.pow(2, z);
+      const x0 = Math.floor((S.cx - W / 2) / 256), x1 = Math.floor((S.cx + W / 2) / 256);
+      const y0 = Math.floor((S.cy - H / 2) / 256), y1 = Math.floor((S.cy + H / 2) / 256);
+      tl.innerHTML = '';
+      for (let x = x0; x <= x1; x++) {
+        for (let y = y0; y <= y1; y++) {
+          if (y < 0 || y >= num) continue;
+          const im = new Image();
+          im.alt = '';
+          im.draggable = false;
+          im.style.left = `${x * 256 - S.cx + W / 2}px`;
+          im.style.top = `${y * 256 - S.cy + H / 2}px`;
+          im.onerror = () => {
+            errCount++;
+            if (errCount === 1) msg.textContent = 'Không tải được ảnh vệ tinh (cần có mạng). Ranh giới vẫn được vẽ.';
+          };
+          im.src = `https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/${z}/${y}/${((x % num) + num) % num}`;
+          tl.appendChild(im);
+        }
+      }
+      sv.innerHTML = F.map((f) => {
+        const d = f.p.map((q) => `${(px(q[0], z) - S.cx + W / 2).toFixed(1)},${(py(q[1], z) - S.cy + H / 2).toFixed(1)}`);
+        if (f.t === 'pg') return `<polygon points="${d.join(' ')}" fill="rgba(255,212,0,.22)" stroke="#ffd400" stroke-width="2"/>`;
+        if (f.t === 'ln') return `<polyline points="${d.join(' ')}" fill="none" stroke="#ffd400" stroke-width="2"/>`;
+        const c = d[0].split(',');
+        const dot = f.t !== 'tx' ? `<circle cx="${c[0]}" cy="${c[1]}" r="4.5" fill="#ff5a1f" stroke="#fff" stroke-width="1.5"/>` : '';
+        const txt = f.s ? `<text x="${Number(c[0]) + 8}" y="${Number(c[1]) - 7}" fill="#fff" stroke="#000" stroke-width="3" paint-order="stroke" font-size="12" style="fill:#fff">${esc(f.s)}</text>` : '';
+        return dot + txt;
+      }).join('');
+    };
+
+    let dx = 0, dy = 0, sx = 0, sy = 0, dn = false;
+    el.onpointerdown = (e) => {
+      if (e.target.closest('button')) return;
+      dn = true; sx = e.clientX; sy = e.clientY; dx = dy = 0;
+      try { el.setPointerCapture(e.pointerId); } catch (_) {}
+    };
+    el.onpointermove = (e) => {
+      if (!dn) return;
+      dx = e.clientX - sx; dy = e.clientY - sy;
+      tl.style.transform = sv.style.transform = `translate(${dx}px,${dy}px)`;
+    };
+    const endDrag = () => {
+      if (!dn) return;
+      dn = false; S.cx -= dx; S.cy -= dy;
+      tl.style.transform = sv.style.transform = '';
+      render();
+    };
+    el.onpointerup = endDrag;
+    el.onpointercancel = endDrag;
+    el.onwheel = (e) => {
+      e.preventDefault();
+      if (e.deltaY < 0 && S.z < 19) { S.z++; S.cx *= 2; S.cy *= 2; render(); }
+      else if (e.deltaY > 0 && S.z > 2) { S.z--; S.cx /= 2; S.cy /= 2; render(); }
+    };
+    el.querySelector('.zi').onclick = () => { if (S.z < 19) { S.z++; S.cx *= 2; S.cy *= 2; render(); } };
+    el.querySelector('.zo').onclick = () => { if (S.z > 2) { S.z--; S.cx /= 2; S.cy /= 2; render(); } };
+    el.querySelector('.zf').onclick = () => { S = fitView(); render(); };
+    render();
+  };
+
+  $('sm1').addEventListener('click', () => {
+    const v = getSelectedVn();
+    const q = v.map((p) => [p.lon, p.lat]);
+    const F = [];
+    if (q.length > 1) F.push({ t: $('oc').checked && q.length > 2 ? 'pg' : 'ln', p: q });
+    v.forEach((p) => F.push({ t: 'pt', p: [[p.lon, p.lat]], s: p.name }));
+    renderSatelliteMap($('map1'), $('mapmsg1'), F);
+  });
+
+  $('sm2').addEventListener('click', () => renderSatelliteMap($('map2'), $('mapmsg2'), DW));
+
+  if (window.OFFLINE) { $('mp1').hidden = false; $('mp2').hidden = false; }
+
+  initTheme();
+  setMode(2);
+})();
+</script>
+</body>
+</html>
